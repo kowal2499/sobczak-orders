@@ -32,6 +32,9 @@
                 :cell-title="cellTitle"
                 :week-header="weekHeader"
                 :markers="markers"
+                :max-lanes="0"
+                :is-pinned="isPlanEvent"
+                @event-click="onEventClick"
                 @event-moved="onEventChanged"
                 @event-resized="onEventChanged"
             />
@@ -50,6 +53,7 @@ import {
     fetchProductionResources,
 } from '@/modules/schedule/repository/scheduleRepository'
 import helpers, { getDepartmentName } from '@/helpers'
+import { openOrderPanel } from '@/modules/agreement/orderPanel'
 import {
     applyEventToForm,
     capacityByWeek,
@@ -80,7 +84,7 @@ export default {
         capacity: {},
         holidays: [],
         existingEvents: [],
-        showExisting: false,
+        showExisting: true,
         showHeatmap: false,
         selectedDepartments: [],
         loading: false,
@@ -164,6 +168,13 @@ export default {
             }
             const count = (this.load[resourceId] || {})[date]
             return count ? this.$t('production.planCalendar.loadTitle', { count }) : ''
+        },
+
+        onEventClick(event) {
+            if (isPlanEvent(event) || !event.agreementLineId) {
+                return
+            }
+            openOrderPanel(this.$router, event.agreementLineId, event.resourceId)
         },
 
         onEventChanged({ updated }) {

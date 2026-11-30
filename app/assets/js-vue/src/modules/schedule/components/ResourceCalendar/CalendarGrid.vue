@@ -128,21 +128,55 @@
         @click.native.stop="$emit('event-click', event)"
       >
         <template #default="slotProps">
-          <!-- Priority: resource-{id} > event-type-{type} > event-type-default > built-in -->
-          <template v-if="$slots['resource-' + event.resourceId] || $scopedSlots['resource-' + event.resourceId]">
-            <slot :name="'resource-' + event.resourceId" v-bind="slotProps" />
-          </template>
-          <template v-else-if="$slots['event-type-' + event.eventType] || $scopedSlots['event-type-' + event.eventType]">
-            <slot :name="'event-type-' + event.eventType" v-bind="slotProps" />
-          </template>
-          <template v-else>
-            <slot name="event-type-default" v-bind="slotProps">
-              <span class="event-label">{{ slotProps.event.orderName }}</span>
-            </slot>
-          </template>
+          <slot :name="eventSlotName(event)" v-bind="slotProps">
+            <span class="event-label">{{ slotProps.event.orderName }}</span>
+          </slot>
         </template>
       </CalendarEvent>
+
+      <button
+        v-for="cell in overflowFor(resource.id)"
+        :id="overflowTargetId(resource.id, cell.col)"
+        :key="'more-' + cell.col"
+        type="button"
+        class="overflow-more"
+        :class="{ 'is-open': isOverflowOpen(resource.id, cell.col) }"
+        :style="overflowStyle(resource.id, cell.col)"
+        :title="overflowTitle(resource.id, cell)"
+        @mousedown.stop
+        @click.stop="toggleOverflow(resource, cell)"
+      >{{ overflowLabel(resource.id, cell) }}</button>
     </div>
+
+    <b-popover
+      v-if="openOverflow"
+      :key="openOverflow.targetId"
+      :target="openOverflow.targetId"
+      :show="true"
+      triggers="manual"
+      placement="bottom"
+      boundary="viewport"
+      custom-class="calendar-overflow-popover"
+    >
+      <div class="overflow-popover-head">
+        <span class="overflow-popover-date">{{ openOverflow.dateLabel }}</span>
+        <span class="overflow-popover-resource">{{ openOverflow.resourceName }}</span>
+      </div>
+      <div
+        v-for="event in openOverflow.events"
+        :key="event.id"
+        class="overflow-popover-event"
+        :style="overflowEventStyle(event)"
+        @click="onOverflowEventClick(event)"
+      >
+        <span class="overflow-popover-label">
+          <slot :name="eventSlotName(event)" :event="event">
+            <span class="event-label">{{ event.orderName }}</span>
+          </slot>
+        </span>
+        <span class="overflow-popover-dates">{{ eventDates(event) }}</span>
+      </div>
+    </b-popover>
    </div>
   </div>
 </template>
@@ -156,7 +190,7 @@ const MONTH_KEYS = [
   '_january', '_february', '_march', '_april', '_may', '_june',
   '_july', '_august', '_september', '_october', '_november', '_december'
 ]
-import { DAY_WIDTH, RESOURCE_WIDTH, EVENT_HEIGHT } from './utils/gridHelpers'
+import { DAY_WIDTH, RESOURCE_WIDTH, EVENT_HEIGHT, eventColors } from './utils/gridHelpers'
 
 export default {
   name: 'CalendarGrid',
@@ -178,7 +212,8 @@ export default {
   data() {
     return {
       now: moment(),
-      nowTimer: null
+      nowTimer: null,
+      openOverflowKey: null
     }
   },
   computed: {
@@ -211,6 +246,21 @@ export default {
       this.holidays.forEach(h => map.set(h.date, h.description || ''))
       return map
     },
+    // Rebuilt from positionedEvents, so the list follows data reloads while the popover is open
+    openOverflow() {
+      if (!this.openOverflowKey) return null
+      const { resourceId, col } = this.openOverflowKey
+      const cell = this.overflowFor(resourceId).find(c => c.col === col)
+      const column = this.columns[col]
+      if (!cell || !column) return null
+      const resource = this.resources.find(r => r.id === resourceId)
+      return {
+        targetId: this.overflowTargetId(resourceId, col),
+        events: cell.events,
+        resourceName: resource ? resource.name : '',
+        dateLabel: `${this.$t(`schedule.dayFull.${column.day()}`)}, ${column.format('D.MM.YYYY')}`
+      }
+    },
     dayColumns() {
       const today = moment()
       return this.columns.map((m, index) => {
@@ -235,6 +285,12 @@ export default {
   },
   beforeDestroy() {
     if (this.nowTimer) clearInterval(this.nowTimer)
+    document.removeEventListener('mousedown', this.onDocumentMousedown)
+  },
+  watch: {
+    openOverflow(value) {
+      if (!value && this.openOverflowKey) this.closeOverflow()
+    }
   },
   methods: {
     rowHeight(resourceId) {
@@ -243,9 +299,82 @@ export default {
       if (resource && resource.rowHeight) return resource.rowHeight
       const data = this.positionedEvents[resourceId]
       if (!data) return 60
-      const maxLane = data.events.reduce((max, e) => Math.max(max, e.lane || 0), 0)
-      const laneCount = data.events.length > 0 ? maxLane + 1 : 0
-      return Math.max(60, laneCount * EVENT_HEIGHT + 10)
+      return Math.max(60, data.laneCount * EVENT_HEIGHT + 10)
+    },
+
+    // Priority: resource-{id} > event-type-{type} > event-type-default > built-in
+    eventSlotName(event) {
+      const has = name => !!(this.$slots[name] || this.$scopedSlots[name])
+      if (has('resource-' + event.resourceId)) return 'resource-' + event.resourceId
+      if (has('event-type-' + event.eventType)) return 'event-type-' + event.eventType
+      return 'event-type-default'
+    },
+
+    overflowFor(resourceId) {
+      const data = this.positionedEvents[resourceId]
+      return data ? data.overflow : []
+    },
+
+    overflowTargetId(resourceId, col) {
+      return `calendar-more-${this._uid}-${resourceId}-${col}`
+    },
+
+    overflowStyle(resourceId, col) {
+      const lane = this.positionedEvents[resourceId].overflowLane
+      return {
+        left: RESOURCE_WIDTH + col * DAY_WIDTH + 'px',
+        width: DAY_WIDTH - 2 + 'px',
+        top: lane * EVENT_HEIGHT + 2 + 'px'
+      }
+    },
+
+    overflowLabel(resourceId, cell) {
+      return this.positionedEvents[resourceId].summaryOnly ? String(cell.totalCount) : `+${cell.hiddenCount}`
+    },
+
+    overflowTitle(resourceId, cell) {
+      return this.positionedEvents[resourceId].summaryOnly
+        ? this.$t('schedule.overflow.summaryTitle', { count: cell.totalCount })
+        : this.$t('schedule.overflow.title', { count: cell.hiddenCount })
+    },
+
+    isOverflowOpen(resourceId, col) {
+      return !!this.openOverflowKey && this.openOverflowKey.resourceId === resourceId && this.openOverflowKey.col === col
+    },
+
+    toggleOverflow(resource, cell) {
+      if (this.isOverflowOpen(resource.id, cell.col)) {
+        this.closeOverflow()
+        return
+      }
+      this.openOverflowKey = { resourceId: resource.id, col: cell.col }
+      document.addEventListener('mousedown', this.onDocumentMousedown)
+    },
+
+    closeOverflow() {
+      this.openOverflowKey = null
+      document.removeEventListener('mousedown', this.onDocumentMousedown)
+    },
+
+    onDocumentMousedown(event) {
+      if (event.target.closest('.calendar-overflow-popover, .overflow-more')) return
+      this.closeOverflow()
+    },
+
+    onOverflowEventClick(event) {
+      this.closeOverflow()
+      this.$emit('event-click', event)
+    },
+
+    overflowEventStyle(event) {
+      const colors = eventColors(event)
+      return { background: colors.background, borderLeftColor: colors.borderColor, color: colors.color }
+    },
+
+    eventDates(event) {
+      const start = moment(event.dateStart).format('D.MM')
+      const end = moment(event.dateEnd).format('D.MM')
+      return start === end ? start : `${start} - ${end}`
     },
 
     monthLabel(month) {
@@ -568,5 +697,86 @@ $header-height: 48px;
 
 .background-event {
   border-radius: 0;
+}
+
+.overflow-more {
+  position: absolute;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--colorRule);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--colorPrimary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+  z-index: 5;
+
+  &:hover,
+  &.is-open {
+    background: var(--colorPrimary);
+    border-color: var(--colorPrimary);
+    color: #fff;
+  }
+}
+
+.calendar-overflow-popover {
+  min-width: 240px;
+  max-width: 320px;
+
+  .popover-body {
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 0.5rem;
+  }
+
+  .overflow-popover-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.4rem;
+    font-size: 12px;
+  }
+
+  .overflow-popover-date {
+    font-weight: 600;
+    color: var(--colorInkStrong);
+  }
+
+  .overflow-popover-resource {
+    color: var(--colorInkMuted);
+  }
+
+  .overflow-popover-event {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    height: 24px;
+    margin-bottom: 3px;
+    padding: 0 6px;
+    border-left: 3px solid transparent;
+    border-radius: 3px;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+  }
+
+  .overflow-popover-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .overflow-popover-dates {
+    flex-shrink: 0;
+    opacity: 0.75;
+  }
 }
 </style>

@@ -29,8 +29,10 @@ export default {
         'agreementLine': 'Order',
         'customer': 'Customer',
         'ghost': 'With forecast',
+        'grouped': 'Grouped tasks',
     },
     'showGhost': 'Show forecast',
+    'groupTasks': 'Group tasks',
     'status': {
         'awaits': 'Awaiting',
         'started': 'Started',
@@ -43,6 +45,10 @@ export default {
     'saveError': 'Failed to update schedule',
     'all': 'All',
     'today': 'Today',
+    'overflow': {
+        'title': 'Show all tasks of this day ({count} hidden)',
+        'summaryTitle': 'Tasks on this day: {count} - click to see the list',
+    },
     'dayAbbr': {
         '0': 'Su',
         '1': 'Mo',

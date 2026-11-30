@@ -29,8 +29,10 @@ export default {
         'agreementLine': 'Zamówienie',
         'customer': 'Klient',
         'ghost': 'Z prognozą',
+        'grouped': 'Grupowanie zadań',
     },
     'showGhost': 'Pokaż prognozę',
+    'groupTasks': 'Grupuj zadania',
     'status': {
         'awaits': 'Oczekujące',
         'started': 'Rozpoczęte',
@@ -43,6 +45,10 @@ export default {
     'saveError': 'Nie udało się zapisać zmiany terminu',
     'all': 'Wszystkie',
     'today': 'Dzisiaj',
+    'overflow': {
+        'title': 'Pokaż wszystkie zadania z tego dnia (ukryte: {count})',
+        'summaryTitle': 'Zadania w tym dniu: {count} - kliknij, aby zobaczyć listę',
+    },
     'dayAbbr': {
         '0': 'Nd',
         '1': 'Pn',
