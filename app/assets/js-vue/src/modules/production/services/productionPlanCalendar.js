@@ -4,6 +4,7 @@ import { capacityPercent, capacityVariant, weekNumberLabel } from '@/modules/sch
 export const PLAN_EVENT_PREFIX = 'plan-'
 
 const RANGE_TAIL_DAYS = 14
+const MIN_HORIZON_WEEKS = 8
 const FORMAT = 'YYYY-MM-DD'
 
 export function isPlanEvent(event) {
@@ -66,7 +67,11 @@ export function defaultRange(form, confirmedDate, today) {
         .filter(d => d.isValid() && d.isBetween(earliest, latest, 'day', '[]'))
     const start = moment.min([moment(today, FORMAT), ...dates]).clone().isoWeekday(1)
     // today stays in view, otherwise a plan lying in the past hides the current load
-    const end = moment.max([moment(confirmedDate, FORMAT), moment(today, FORMAT), ...dates]).clone().add(RANGE_TAIL_DAYS, 'days')
+    const end = moment.max([
+        moment(confirmedDate, FORMAT).add(RANGE_TAIL_DAYS, 'days'),
+        moment(today, FORMAT).add(MIN_HORIZON_WEEKS, 'weeks'),
+        ...dates.map(d => d.clone().add(RANGE_TAIL_DAYS, 'days')),
+    ])
     return { start: start.format(FORMAT), end: end.format(FORMAT) }
 }
 

@@ -32,6 +32,7 @@
                 :cell-title="cellTitle"
                 :week-header="weekHeader"
                 :markers="markers"
+                :max-lanes="0"
                 @event-moved="onEventChanged"
                 @event-resized="onEventChanged"
             />
@@ -80,7 +81,7 @@ export default {
         capacity: {},
         holidays: [],
         existingEvents: [],
-        showExisting: false,
+        showExisting: true,
         showHeatmap: false,
         selectedDepartments: [],
         loading: false,

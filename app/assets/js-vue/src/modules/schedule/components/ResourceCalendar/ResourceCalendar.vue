@@ -53,7 +53,7 @@ import moment from 'moment'
 import CalendarHeader from './CalendarHeader.vue'
 import CalendarGrid from './CalendarGrid.vue'
 import NewEventModal from './NewEventModal.vue'
-import { assignLanes, DAY_WIDTH } from './utils/gridHelpers'
+import { layoutLanes, DAY_WIDTH } from './utils/gridHelpers'
 import { buildColumns, clipToRange, clampResizeOffset, shiftDate } from './utils/timeline'
 
 export default {
@@ -72,7 +72,9 @@ export default {
     showHeader: { type: Boolean, default: true },
     cellTitle: { type: Function, default: null },
     weekHeader: { type: Function, default: null },
-    markers: { type: Array, default: () => [] }
+    markers: { type: Array, default: () => [] },
+    // null shows every lane; a number collapses the rest into a per-day "+N" popover
+    maxLanes: { type: Number, default: null }
   },
   data() {
     return {
@@ -127,7 +129,7 @@ export default {
         }
 
         rEvents.sort((a, b) => a.startCol - b.startCol)
-        result[r.id] = { events: assignLanes(rEvents) }
+        result[r.id] = layoutLanes(rEvents, { maxLanes: this.maxLanes, isPinned: e => this.isEventEditable(e) })
       })
       return result
     },
