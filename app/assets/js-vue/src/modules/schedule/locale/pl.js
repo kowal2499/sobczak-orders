@@ -29,8 +29,10 @@ export default {
         'agreementLine': 'Zamówienie',
         'customer': 'Klient',
         'ghost': 'Z prognozą',
+        'grouped': 'Grupowanie zadań',
     },
     'showGhost': 'Pokaż prognozę',
+    'groupTasks': 'Grupuj zadania',
     'status': {
         'awaits': 'Oczekujące',
         'started': 'Rozpoczęte',

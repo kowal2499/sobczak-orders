@@ -101,6 +101,10 @@ export default {
             return Boolean(this.listing && this.listing.criteriaValues.ghost)
         },
 
+        grouped() {
+            return Boolean(this.listing && this.listing.criteriaValues.grouped)
+        },
+
         activeFilterCount() {
             return this.listing ? this.listing.activeCriteria.length : 0
         },
@@ -229,6 +233,12 @@ export default {
                 new Criterion({
                     id: 'ghost',
                     label: this.$t('schedule.filters.ghost'),
+                    type: TYPE_BOOLEAN,
+                    defaultValue: false,
+                }),
+                new Criterion({
+                    id: 'grouped',
+                    label: this.$t('schedule.filters.grouped'),
                     type: TYPE_BOOLEAN,
                     defaultValue: false,
                 }),
@@ -364,6 +374,14 @@ export default {
                         >
                             {{ $t('schedule.showGhost') }}
                         </b-form-checkbox>
+                        <b-form-checkbox
+                            :checked="grouped"
+                            switch
+                            size="sm"
+                            @change="setFilter('grouped', $event)"
+                        >
+                            {{ $t('schedule.groupTasks') }}
+                        </b-form-checkbox>
                     </FiltersDropdown>
                 </b-nav>
             </template>
@@ -379,6 +397,7 @@ export default {
             :interactive="true"
             :allow-create="false"
             :can-edit-event="canEditEvent"
+            :max-lanes="grouped ? 0 : null"
             @month-change="onMonthChange"
             @event-click="onEventClick"
             @event-moved="onEventMoved"

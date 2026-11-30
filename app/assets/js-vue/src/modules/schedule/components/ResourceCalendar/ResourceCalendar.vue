@@ -74,7 +74,9 @@ export default {
     weekHeader: { type: Function, default: null },
     markers: { type: Array, default: () => [] },
     // null shows every lane; a number collapses the rest into a per-day "+N" popover
-    maxLanes: { type: Number, default: null }
+    maxLanes: { type: Number, default: null },
+    // events kept on top lanes and never grouped
+    isPinned: { type: Function, default: null }
   },
   data() {
     return {
@@ -129,7 +131,7 @@ export default {
         }
 
         rEvents.sort((a, b) => a.startCol - b.startCol)
-        result[r.id] = layoutLanes(rEvents, { maxLanes: this.maxLanes, isPinned: e => this.isEventEditable(e) })
+        result[r.id] = layoutLanes(rEvents, { maxLanes: this.maxLanes, isPinned: this.isPinned || undefined })
       })
       return result
     },

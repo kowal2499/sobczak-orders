@@ -33,6 +33,7 @@
                 :week-header="weekHeader"
                 :markers="markers"
                 :max-lanes="0"
+                :is-pinned="isPlanEvent"
                 @event-moved="onEventChanged"
                 @event-resized="onEventChanged"
             />
