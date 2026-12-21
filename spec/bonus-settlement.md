@@ -106,8 +106,11 @@ Warunek sumowania musi być identyczny z frontowym: pomijamy `inRange === false`
 pomijamy `onTime === false`, pomijamy ghosty. Test jednostkowy porównujący obie reguły jest
 obowiązkowy - rozjazd oznacza, że pulpit pokazuje co innego niż rozliczenie.
 
-Tolerancja: domyślnie `DepartmentsBonusOnTimeMetricStrategy::DEFAULT_TOLERANCE_DAYS`, przekazywana
+Tolerancja: wartość z konfiguracji pracy (`OnTimeToleranceProvider::current()`), przekazywana
 przez `$options['toleranceDays']`. Wartość faktycznie użyta trafia na `BonusPeriod::toleranceDays`.
+Otwarty okres nie jest jeszcze rozliczony, więc każde przeliczenie bierze bieżącą wartość z
+konfiguracji. Gdy zapisana na okresie różni się od bieżącej, API zwraca `toleranceOutdated: true`
+(tylko dla okresu otwartego), a widok pokazuje ostrzeżenie z prośbą o przeliczenie.
 
 Zakres miesiąca liczymy od pierwszego do ostatniego dnia miesiąca okresu; miernik rozlicza po
 `completedAt`, więc granice są dobowe.
@@ -149,7 +152,7 @@ wierszy. Przy edytowalnych wierszach to kwestia sprzątania, nie modelu danych -
 1. **Utworzenie okresu** - `CreateBonusPeriod(year, month)`, status `OPEN`. Wyłącznie ręcznie,
    z listy okresów. Przeliczenie nie zakłada brakującego miesiąca w locie: rozliczeniu
    podlegają tylko te miesiące, które ktoś świadomie otworzył.
-2. **Przeliczenie** - `RecalculateBonusPeriod(periodId, ?toleranceDays)`:
+2. **Przeliczenie** - `RecalculateBonusPeriod(periodId)`, z widełkami z konfiguracji:
    - dozwolone tylko przy `OPEN`,
    - liczy sumy działów, pobiera przynależności, odświeża `factorsCalculated`,
    - **korekty są zachowywane** - dopasowanie po kluczu `użytkownik + dział`, pola

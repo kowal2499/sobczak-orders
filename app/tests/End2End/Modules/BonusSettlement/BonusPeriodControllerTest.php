@@ -4,6 +4,7 @@ namespace App\Tests\End2End\Modules\BonusSettlement;
 
 use App\Module\BonusSettlement\Entity\BonusPeriod;
 use App\Module\BonusSettlement\ValueObject\BonusPeriodStatus;
+use App\Module\WorkConfiguration\Entity\OnTimeTolerance;
 use App\System\Test\ApiTestCase;
 
 class BonusPeriodControllerTest extends ApiTestCase
@@ -36,6 +37,48 @@ class BonusPeriodControllerTest extends ApiTestCase
         $this->assertSame(BonusPeriodStatus::OPEN, $period->getStatus());
         $this->assertSame(5, $period->getToleranceDays());
         $this->assertNull($period->getCalculatedAt());
+    }
+
+    public function testShouldCreatePeriodWithConfiguredTolerance(): void
+    {
+        // Given
+        $client = $this->login($this->createUser([], [], ['bonus-settlement.manage']));
+        $this->configureTolerance(0);
+
+        // When
+        $this->postPeriod($client, 2026, 8);
+
+        // Then
+        $this->assertEquals(201, $client->getResponse()->getStatusCode());
+        $this->getManager()->clear();
+        $period = $this->periodRepository()->findOneBy(['year' => 2026, 'month' => 8]);
+        $this->assertSame(0, $period->getToleranceDays());
+    }
+
+    public function testShouldFlagOpenPeriodCalculatedWithOtherTolerance(): void
+    {
+        // Given
+        $user = $this->createUser([], [], ['bonus-settlement.view']);
+        $client = $this->login($user);
+        $open = new BonusPeriod(2026, 8, 5);
+        $closed = new BonusPeriod(2026, 7, 5);
+        $closed->close($user);
+        $current = new BonusPeriod(2026, 6, 0);
+        foreach ([$open, $closed, $current] as $period) {
+            $this->getManager()->persist($period);
+        }
+        $this->configureTolerance(0);
+
+        // When
+        $client->request('GET', '/bonus-settlement/periods');
+
+        // Then
+        $this->assertEquals(200, $client->getResponse()->getStatusCode());
+        $byMonth = array_column($this->responseBody($client)['data'], null, 'month');
+        $this->assertTrue($byMonth[8]['toleranceOutdated']);
+        $this->assertSame(0, $byMonth[8]['toleranceDaysConfigured']);
+        $this->assertFalse($byMonth[7]['toleranceOutdated']);
+        $this->assertFalse($byMonth[6]['toleranceOutdated']);
     }
 
     public function testShouldRejectDuplicatePeriod(): void
@@ -162,6 +205,12 @@ class BonusPeriodControllerTest extends ApiTestCase
             ['CONTENT_TYPE' => 'application/json'],
             json_encode(['year' => $year, 'month' => $month])
         );
+    }
+
+    private function configureTolerance(int $days): void
+    {
+        $this->getManager()->persist(new OnTimeTolerance($days));
+        $this->getManager()->flush();
     }
 
     private function responseBody($client): array

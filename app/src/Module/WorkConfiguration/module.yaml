@@ -12,3 +12,8 @@ app_module:
       description: Możliwość definiowania zdolności produkcyjnych dla poszczególnych dni
       slug: work-configuration.capacity
       type: boolean
+
+    - name: Zarządzanie widełkami terminowości
+      description: Możliwość ustawienia widełek miernika "Ukończone zadania produkcyjne (w terminie)", obowiązujących dla rozliczeń premii
+      slug: work-configuration.on-time-tolerance
+      type: boolean

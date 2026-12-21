@@ -93,7 +93,9 @@ export default defineComponent({
         confirmQuestion() {
             return this.pendingAction === null
                 ? ''
-                : this.$t(`bonus_settlement.confirm.${this.pendingAction}`)
+                : this.$t(`bonus_settlement.confirm.${this.pendingAction}`, {
+                    days: this.period?.toleranceDaysConfigured,
+                })
         },
         yearOptions() {
             const lastYear = new Date().getFullYear() + 1
@@ -299,6 +301,16 @@ export default defineComponent({
                 </span>
             </div>
 
+            <div v-if="period.toleranceOutdated" class="tolerance-warning mt-2" role="alert">
+                <font-awesome-icon icon="exclamation-circle" />
+                <span>
+                    {{ $t('bonus_settlement.header.tolerance_outdated', {
+                        used: period.toleranceDays,
+                        configured: period.toleranceDaysConfigured,
+                    }) }}
+                </span>
+            </div>
+
             <div class="period-header__line mt-2">
                 <span class="text-muted">
                     {{ $t('bonus_settlement.header.calculated_at') }}:
@@ -473,6 +485,16 @@ export default defineComponent({
     &--closed {
         background-color: var(--colorSecondary);
     }
+}
+
+.tolerance-warning {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.25rem;
+    background-color: #fff3cd;
+    color: #856404;
 }
 
 .period-header {

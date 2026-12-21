@@ -29,3 +29,11 @@ export function saveSchedule(payloadCollection) {
 export function deleteSchedule(id) {
     return axios.delete(`/work-configuration/schedule/${id}`);
 }
+
+export function fetchOnTimeTolerance() {
+    return axios.get('/work-configuration/on-time-tolerance');
+}
+
+export function saveOnTimeTolerance(toleranceDays) {
+    return axios.put('/work-configuration/on-time-tolerance', { toleranceDays });
+}

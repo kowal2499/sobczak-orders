@@ -78,7 +78,7 @@ export default {
     'tolerance': {
         'label': 'Tolerance:',
         'unit': 'working days',
-        'hint': 'Deadline tolerance in working days. Changing it only previews the result.',
+        'hint': 'Preview value, saved in production configuration',
     },
     'capacityMetric': 'Production departments capacity',
     'weeklyCapacityMetric': 'Weekly capacity utilization',

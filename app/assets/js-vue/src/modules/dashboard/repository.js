@@ -20,8 +20,12 @@ export function getProductionTasksCompletionSummary(start, end) {
 }
 
 
+export function getOnTimeTolerance() {
+    return axios.get('/work-configuration/on-time-tolerance');
+}
+
 /**
- * @param tolerance widełki terminowości w dniach roboczych; null = wartość domyślna z backendu
+ * @param tolerance widełki terminowości w dniach roboczych; null = wartość obowiązująca z konfiguracji
  */
 export function getProductionTasksOnTimeSummary(start, end, tolerance = null) {
     const params = tolerance === null ? {start, end} : {start, end, tolerance};

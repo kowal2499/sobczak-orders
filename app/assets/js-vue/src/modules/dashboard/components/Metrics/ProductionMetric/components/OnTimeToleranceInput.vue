@@ -1,9 +1,7 @@
 <script>
 import { defineComponent } from 'vue'
 
-// Odpowiednik DepartmentsBonusOnTimeMetricStrategy::DEFAULT_TOLERANCE_DAYS - wartość obowiązująca
-// dla rozliczeń trzyma backend, tu jest tylko po to, żeby pole pokazało ją przed pierwszą zmianą.
-const DEFAULT_TOLERANCE_DAYS = 5
+// Odpowiednik OnTimeToleranceProvider::MAX_TOLERANCE_DAYS
 const MAX_TOLERANCE_DAYS = 30
 
 /**
@@ -13,13 +11,15 @@ const MAX_TOLERANCE_DAYS = 30
 export default defineComponent({
     name: 'OnTimeToleranceInput',
     props: {
-        // null = wartość obowiązująca z backendu
+        // null = brak podglądu, obowiązuje wartość z konfiguracji
         value: { type: Number, default: null },
+        // wartość z konfiguracji pracy; null, dopóki się nie wczyta
+        defaultValue: { type: Number, default: null },
     },
     computed: {
         maxTolerance: () => MAX_TOLERANCE_DAYS,
         currentValue() {
-            return this.value === null ? DEFAULT_TOLERANCE_DAYS : this.value
+            return this.value === null ? this.defaultValue : this.value
         },
     },
     methods: {

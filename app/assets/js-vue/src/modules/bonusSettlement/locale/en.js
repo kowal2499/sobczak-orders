@@ -13,6 +13,7 @@ export default {
     },
     header: {
         tolerance: 'Tolerance: {days} working days',
+        tolerance_outdated: 'The period was calculated with a tolerance of {used} working days, but {configured} applies now. Recalculate the period to apply the current value.',
         calculated_at: 'Calculated',
         never_calculated: 'not calculated yet',
         total_granted: 'Total granted',
@@ -43,7 +44,7 @@ export default {
     },
     confirm: {
         create: 'Pick the month to open a settlement period for.',
-        recalculate: 'The input will be refreshed from the report. Adjustments and notes are kept.',
+        recalculate: 'The input will be refreshed from the report with the current tolerance ({days} working days). Adjustments and notes are kept.',
         reset: 'Every adjustment and note in this period will be removed. This cannot be undone.',
         close: 'Once closed, nothing in this period can change without reopening it.',
         reopen: 'Reopening a settled month will be recorded in the journal.',

@@ -16,6 +16,7 @@ use App\Module\Reports\Production\Metric\MetricStrategyInterface;
 use App\Module\Reports\Production\Provider\DashboardMetricProvider;
 use App\Module\Reports\Schedule\DTO\ScheduleCapacityDTO;
 use App\Module\Reports\Schedule\Service\ScheduleCapacityService;
+use App\Module\WorkConfiguration\Service\OnTimeToleranceProvider;
 use PHPUnit\Framework\TestCase;
 
 class MetricSnapshotCollectorTest extends TestCase
@@ -29,6 +30,8 @@ class MetricSnapshotCollectorTest extends TestCase
     private ?\DateTimeImmutable $weeklyStart = null;
 
     private ?\DateTimeImmutable $weeklyEnd = null;
+
+    private int $configuredTolerance = 5;
 
     public function testShouldSumBonusPerDepartmentAndCustomer(): void
     {
@@ -105,6 +108,21 @@ class MetricSnapshotCollectorTest extends TestCase
         $this->assertSame(2.0, $late->factorSum);
         $this->assertSame(['toleranceDays' => 5], $in->params);
         $this->assertSame(5, $this->calls['departments_bonus_on_time'][0]['options']['toleranceDays']);
+    }
+
+    public function testShouldCaptureOnTimeWithConfiguredTolerance(): void
+    {
+        // Given
+        $this->configuredTolerance = 0;
+        $this->results['departments_bonus_on_time'] = [$this->record('dpt04', 3.0, customerId: 7)];
+
+        // When
+        $values = $this->collect('2026-10-15');
+
+        // Then
+        $in = $this->find($values, SnapshotMetric::ON_TIME_IN, 'dpt04', customerId: 7);
+        $this->assertSame(['toleranceDays' => 0], $in->params);
+        $this->assertSame(0, $this->calls['departments_bonus_on_time'][0]['options']['toleranceDays']);
     }
 
     public function testShouldCountCapacityForWholeCurrentAndNextMonth(): void
@@ -214,7 +232,14 @@ class MetricSnapshotCollectorTest extends TestCase
             }
         );
 
-        $collector = new MetricSnapshotCollector(new DashboardMetricProvider($strategies), $schedule);
+        $toleranceProvider = $this->createMock(OnTimeToleranceProvider::class);
+        $toleranceProvider->method('current')->willReturn($this->configuredTolerance);
+
+        $collector = new MetricSnapshotCollector(
+            new DashboardMetricProvider($strategies),
+            $schedule,
+            $toleranceProvider,
+        );
 
         return $collector->collect(new \DateTimeImmutable($day), $withPresentState);
     }

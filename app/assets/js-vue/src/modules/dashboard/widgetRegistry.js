@@ -134,6 +134,7 @@ export const WIDGETS = [
             dateEnd: ctx.dateRangeEnd,
             onRefresh: () => ctx.loadSources(['src06']),
             tolerance: ctx.onTimeTolerance,
+            configuredTolerance: ctx.configuredOnTimeTolerance,
             onToleranceChange: days => ctx.setOnTimeTolerance(days),
         }),
     },

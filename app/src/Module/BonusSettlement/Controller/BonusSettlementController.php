@@ -118,15 +118,9 @@ class BonusSettlementController extends BaseController
 
     #[Route('/periods/{id}/recalculate', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('bonus-settlement.manage')]
-    public function recalculate(int $id, Request $request): JsonResponse
+    public function recalculate(int $id): JsonResponse
     {
-        $body = json_decode($request->getContent(), true);
-        $tolerance = $body['toleranceDays'] ?? null;
-
-        return $this->dispatchCommand(new RecalculateBonusPeriodCommand(
-            periodId: $id,
-            toleranceDays: is_numeric($tolerance) ? (int) $tolerance : null,
-        ));
+        return $this->dispatchCommand(new RecalculateBonusPeriodCommand($id));
     }
 
     #[Route('/periods/{id}/reset-adjustments', methods: ['POST'], requirements: ['id' => '\d+'])]

@@ -4,6 +4,7 @@ namespace App\Module\BonusSettlement\Query\Helper;
 
 use App\Module\BonusSettlement\Entity\BonusPeriod;
 use App\Module\BonusSettlement\Entity\BonusPeriodEntry;
+use App\Module\WorkConfiguration\Service\OnTimeToleranceProvider;
 
 /**
  * Jedno miejsce zamieniające encje na odpowiedź API, wspólne dla listy i szczegółów okresu.
@@ -12,17 +13,27 @@ class BonusPeriodMapper
 {
     private const DATE_FORMAT = 'Y-m-d H:i:s';
 
+    public function __construct(
+        private readonly OnTimeToleranceProvider $toleranceProvider,
+    ) {
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function toListItem(BonusPeriod $period): array
     {
+        $configured = $this->toleranceProvider->current();
+
         return [
             'id' => $period->getId(),
             'year' => $period->getYear(),
             'month' => $period->getMonth(),
             'status' => $period->getStatus()->value,
             'toleranceDays' => $period->getToleranceDays(),
+            'toleranceDaysConfigured' => $configured,
+            // zamknięty okres jest rozliczony według swoich widełek, więc nie ma czego ostrzegać
+            'toleranceOutdated' => !$period->isClosed() && $period->getToleranceDays() !== $configured,
             'calculatedAt' => $period->getCalculatedAt()?->format(self::DATE_FORMAT),
             'closedAt' => $period->getClosedAt()?->format(self::DATE_FORMAT),
             'closedByLabel' => $period->getClosedBy()?->getUserFullName(),

@@ -7,6 +7,7 @@ use App\Entity\Definitions\TaskTypes;
 use App\Module\Agreement\ReadModel\ProductionRM;
 use App\Module\Agreement\Repository\AgreementLineRMRepository;
 use App\Module\Production\Factor\DTO\AssembledFactorDTO;
+use App\Module\WorkConfiguration\Service\OnTimeToleranceProvider;
 use App\Module\WorkConfiguration\Service\WorkingDayCalculator;
 use Symfony\Component\Security\Core\Security;
 
@@ -22,20 +23,16 @@ use Symfony\Component\Security\Core\Security;
 class DepartmentsBonusOnTimeMetricStrategy extends AbstractProductionRecordStrategy
 {
     /**
-     * Domyślne widełki terminowości w dniach roboczych. Wartość obowiązująca dla rozliczeń -
-     * suwak na pulpicie nadpisuje ją wyłącznie na czas podglądu (patrz $options['toleranceDays']).
+     * Widełki w dniach roboczych. Bez $options['toleranceDays'] obowiązuje wartość z konfiguracji
+     * (OnTimeToleranceProvider) - suwak na pulpicie nadpisuje ją wyłącznie na czas podglądu.
      */
-    public const DEFAULT_TOLERANCE_DAYS = 5;
-
-    /** Górna granica sanityzacji parametru z requestu. */
-    private const MAX_TOLERANCE_DAYS = 30;
-
-    private int $toleranceDays = self::DEFAULT_TOLERANCE_DAYS;
+    private int $toleranceDays = OnTimeToleranceProvider::DEFAULT_TOLERANCE_DAYS;
 
     public function __construct(
         AgreementLineRMRepository $agreementLineRepo,
         Security $security,
         private readonly WorkingDayCalculator $workingDayCalculator,
+        private readonly OnTimeToleranceProvider $toleranceProvider,
     ) {
         parent::__construct($agreementLineRepo, $security);
     }
@@ -59,10 +56,10 @@ class DepartmentsBonusOnTimeMetricStrategy extends AbstractProductionRecordStrat
     private function sanitizeTolerance(mixed $value): int
     {
         if (null === $value || '' === $value || !is_numeric($value)) {
-            return self::DEFAULT_TOLERANCE_DAYS;
+            return $this->toleranceProvider->current();
         }
 
-        return max(0, min(self::MAX_TOLERANCE_DAYS, (int) $value));
+        return max(0, min(OnTimeToleranceProvider::MAX_TOLERANCE_DAYS, (int) $value));
     }
 
     protected function buildSearch(\DateTimeInterface $start, \DateTimeInterface $end, bool $includeGhost): array

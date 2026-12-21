@@ -282,6 +282,10 @@ When returning production data, filter rows to only departments for which the us
 ### 5. WorkConfiguration
 - Daily capacity and schedule (holidays, days off)
 - Used for production planning
+- On-time tolerance of the `departments_bonus_on_time` metric (`OnTimeToleranceProvider`,
+  `GET|PUT /work-configuration/on-time-tolerance`, grant `work-configuration.on-time-tolerance`).
+  A change is journalled; past metric snapshots keep the value in `params`, closed bonus periods keep
+  their own `toleranceDays`, an open period picks the new value up on its next recalculation
 
 ### 6. Reports
 - Production reports, calendar reports, order statistics, dashboards
@@ -328,9 +332,11 @@ and `qualifies()` are identical - the difference is what earns the factor.
 
 **On-time metric specifics:**
 - Acceptance window is `[dateStart, dateEnd]` widened by a **tolerance in working days** on both sides
-  (`WorkingDayCalculator::shift()`). The binding value is `DEFAULT_TOLERANCE_DAYS` in the strategy,
-  mirrored by a constant in `OnTimeToleranceInput.vue`; the dashboard input only previews another
-  value (`?tolerance=`) and is deliberately not persisted, so two people always settle the same way.
+  (`WorkingDayCalculator::shift()`). The binding value is configured in `/work-configuration`
+  (`OnTimeToleranceProvider::current()`, one company-wide row in `on_time_tolerance`, falls back to
+  `DEFAULT_TOLERANCE_DAYS` when nothing is saved). The dashboard, metric history and bonus settlement
+  all read it from the provider; the dashboard input only previews another value (`?tolerance=`) and
+  is deliberately not persisted, so two people always settle the same way.
 - The lower bound is intentional (anti-gaming), not an oversight - finishing early does not speed up
   the order, because the customer pays once every department is done.
 - Bonus adjustments saved from its popover use the full cascade (`AGREEMENT_LINE` ->
