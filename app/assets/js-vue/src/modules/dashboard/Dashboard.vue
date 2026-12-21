@@ -64,7 +64,7 @@ import {
     getProductionTasksCompletionSummary,
     getProductionTasksOnTimeSummary,
     getOldSummary, getDepartmentsCapacity, getWeeklyCapacity,
-    getAttentionLists, getMetricHistory, getRecentMetricHistory
+    getAttentionLists, getMetricHistory, getRecentMetricHistory, getOnTimeTolerance
 } from "./repository";
 import PRIVILEGES from "../../definitions/userRoles";
 
@@ -169,6 +169,7 @@ export default {
         this.filters.month = today.getMonth();
 
         this.loadLayout();
+        this.loadConfiguredOnTimeTolerance();
     },
 
     watch: {
@@ -228,6 +229,14 @@ export default {
         },
         reloadSources() {
             this.loadSources();
+        },
+        loadConfiguredOnTimeTolerance() {
+            if (!this.$user.can('reports.dashboard:on-time-bonus')) {
+                return;
+            }
+            getOnTimeTolerance()
+                .then(({data}) => this.configuredOnTimeTolerance = data.toleranceDays)
+                .catch(() => this.configuredOnTimeTolerance = null);
         },
         setOnTimeTolerance(days) {
             this.onTimeTolerance = days;
@@ -323,6 +332,8 @@ export default {
         sourcesState: {},
         // widełki terminowości (dni robocze) - podgląd, null = wartość obowiązująca z backendu
         onTimeTolerance: null,
+        // wartość zapisana w konfiguracji pracy - pole widełek pokazuje ją, dopóki nie ma podglądu
+        configuredOnTimeTolerance: null,
         layoutItems: [],
         editMode: false,
 

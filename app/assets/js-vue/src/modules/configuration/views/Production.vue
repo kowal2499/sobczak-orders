@@ -1,6 +1,7 @@
 <script>
 import ProductionNavigation from "../components/production/ProductionNavigation.vue";
 import CapacityForm from "../components/production/CapacityForm.vue";
+import OnTimeToleranceForm from "../components/production/OnTimeToleranceForm.vue";
 import ScheduleHolidays from "@/modules/schedule/views/ScheduleHolidays.vue"
 
 export default {
@@ -8,6 +9,7 @@ export default {
     components: {
         ProductionNavigation,
         CapacityForm,
+        OnTimeToleranceForm,
         ScheduleHolidays,
     },
 }
@@ -21,6 +23,9 @@ export default {
             </template>
             <template #daily-capacity>
                 <CapacityForm />
+            </template>
+            <template #on-time-tolerance>
+                <OnTimeToleranceForm />
             </template>
         </ProductionNavigation>
     </SectionBlock>

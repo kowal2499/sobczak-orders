@@ -6,7 +6,7 @@ use App\Module\ActivityLog\Command\AddActivityLogCommand;
 use App\Module\BonusSettlement\Command\CreateBonusPeriodCommand;
 use App\Module\BonusSettlement\Entity\BonusPeriod;
 use App\Module\BonusSettlement\Repository\BonusPeriodRepository;
-use App\Module\Reports\Production\Metric\DepartmentsBonusOnTimeMetricStrategy;
+use App\Module\WorkConfiguration\Service\OnTimeToleranceProvider;
 use App\System\CommandBus;
 
 class CreateBonusPeriodCommandHandler
@@ -14,6 +14,7 @@ class CreateBonusPeriodCommandHandler
     public function __construct(
         private readonly BonusPeriodRepository $periodRepository,
         private readonly CommandBus $commandBus,
+        private readonly OnTimeToleranceProvider $toleranceProvider,
     ) {
     }
 
@@ -26,11 +27,10 @@ class CreateBonusPeriodCommandHandler
             );
         }
 
-        // Świeży okres startuje z domyślnymi widełkami miernika; przeliczenie może je nadpisać.
         $period = new BonusPeriod(
             $command->year,
             $command->month,
-            DepartmentsBonusOnTimeMetricStrategy::DEFAULT_TOLERANCE_DAYS
+            $this->toleranceProvider->current()
         );
 
         $this->periodRepository->save($period);

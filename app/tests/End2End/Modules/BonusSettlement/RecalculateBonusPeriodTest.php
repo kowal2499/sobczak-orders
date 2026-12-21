@@ -9,6 +9,7 @@ use App\Module\Authorization\Entity\AuthUserGrantValue;
 use App\Module\Authorization\Service\AuthCacheService;
 use App\Module\BonusSettlement\Entity\BonusPeriod;
 use App\Module\BonusSettlement\Entity\BonusPeriodEntry;
+use App\Module\WorkConfiguration\Entity\OnTimeTolerance;
 use App\Tests\End2End\Modules\Reports\Production\BaseProductionReportsTestCase;
 
 /**
@@ -148,15 +149,17 @@ class RecalculateBonusPeriodTest extends BaseProductionReportsTestCase
         $this->assertSame([], $this->entriesOf($period));
     }
 
-    public function testShouldStampToleranceAndCalculationTime(): void
+    public function testShouldStampConfiguredToleranceAndCalculationTime(): void
     {
         // Given
         $client = $this->login($this->createUser([], [], ['bonus-settlement.manage', self::GRINDING_GRANT]));
         $period = $this->makePeriod();
         $this->assertNull($period->getCalculatedAt());
+        $this->getManager()->persist(new OnTimeTolerance(2));
+        $this->getManager()->flush();
 
         // When
-        $this->recalculate($client, $period, 2);
+        $this->recalculate($client, $period);
 
         // Then
         $this->getManager()->refresh($period);
@@ -249,7 +252,7 @@ class RecalculateBonusPeriodTest extends BaseProductionReportsTestCase
         return '/bonus-settlement/periods/' . $period->getId();
     }
 
-    private function recalculate($client, BonusPeriod $period, ?int $toleranceDays = null): void
+    private function recalculate($client, BonusPeriod $period): void
     {
         $client->request(
             'POST',
@@ -257,7 +260,7 @@ class RecalculateBonusPeriodTest extends BaseProductionReportsTestCase
             [],
             [],
             ['CONTENT_TYPE' => 'application/json'],
-            json_encode(null === $toleranceDays ? [] : ['toleranceDays' => $toleranceDays])
+            '{}'
         );
     }
 

@@ -27,6 +27,7 @@ export default defineComponent({
         onRefresh: { type: Function, default: () => {} },
         // widełki terminowości w dniach roboczych; null = wartość obowiązująca z backendu
         tolerance: { type: Number, default: null },
+        configuredTolerance: { type: Number, default: null },
         onToleranceChange: { type: Function, default: () => {} },
     },
 
@@ -92,6 +93,7 @@ export default defineComponent({
                     <OnTimeToleranceInput
                         class="mt-1"
                         :value="tolerance"
+                        :default-value="configuredTolerance"
                         @change="onToleranceChange"
                     />
                 </template>
@@ -107,6 +109,7 @@ export default defineComponent({
                             <OnTimeToleranceInput
                                 class="tolerance-row--toolbar"
                                 :value="tolerance"
+                                :default-value="configuredTolerance"
                                 @change="onToleranceChange"
                             />
                         </template>

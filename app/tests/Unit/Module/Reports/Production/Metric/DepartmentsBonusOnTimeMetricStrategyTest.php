@@ -11,6 +11,7 @@ use App\Module\Production\Factor\DTO\AssembledFactorDTO;
 use App\Module\Reports\Production\Metric\DepartmentsBonusOnTimeMetricStrategy;
 use App\Module\WorkConfiguration\Repository\WorkScheduleRepository;
 use App\Module\WorkConfiguration\Service\DefaultHolidaysProvider;
+use App\Module\WorkConfiguration\Service\OnTimeToleranceProvider;
 use App\Module\WorkConfiguration\Service\WorkingDayCalculator;
 use App\Module\WorkConfiguration\Service\WorkScheduleService;
 use PHPUnit\Framework\TestCase;
@@ -286,6 +287,28 @@ class DepartmentsBonusOnTimeMetricStrategyTest extends TestCase
         $this->assertSame(0, $this->computeMay([$inWindow])[0]->getTimelinessWorkingDays());
     }
 
+    public function testUsesConfiguredToleranceWhenNoPreviewGiven(): void
+    {
+        // 2 dni robocze po terminie: mieści się w skonfigurowanych 2 dniach, nie mieści w 1
+        $line = $this->makeLine(13, [
+            $this->prod(
+                'dpt03',
+                dateStart: new \DateTime('2026-05-11'),
+                dateEnd: new \DateTime('2026-05-15'),
+                completedAt: new \DateTime('2026-05-19 12:00:00'),
+                bonus: new AssembledFactorDTO(2.0),
+            ),
+        ]);
+        $may = [new \DateTime('2026-05-01'), new \DateTime('2026-05-31'), false];
+
+        $this->assertTrue($this->makeStrategy([$line], 2)->compute(...$may)[0]->getOnTime());
+        $this->assertFalse($this->makeStrategy([$line], 1)->compute(...$may)[0]->getOnTime());
+        // podgląd z pulpitu wygrywa z konfiguracją
+        $this->assertTrue(
+            $this->makeStrategy([$line], 1)->compute(...[...$may, ['toleranceDays' => '2']])[0]->getOnTime()
+        );
+    }
+
     public function testToleranceDoesNotCountWeekends(): void
     {
         // okno kończy się w piątek 2026-05-15; 1 dzień roboczy widełek sięga poniedziałku 2026-05-18,
@@ -346,7 +369,7 @@ class DepartmentsBonusOnTimeMetricStrategyTest extends TestCase
         );
     }
 
-    private function makeStrategy(array $lines): DepartmentsBonusOnTimeMetricStrategy
+    private function makeStrategy(array $lines, int $configuredTolerance = 0): DepartmentsBonusOnTimeMetricStrategy
     {
         $repo = $this->createMock(AgreementLineRMRepository::class);
         $repo->method('search')->willReturn(new class ($lines) {
@@ -363,7 +386,15 @@ class DepartmentsBonusOnTimeMetricStrategyTest extends TestCase
         $security = $this->createMock(Security::class);
         $security->method('isGranted')->willReturn(false);
 
-        return new DepartmentsBonusOnTimeMetricStrategy($repo, $security, $this->makeWorkingDayCalculator());
+        $toleranceProvider = $this->createMock(OnTimeToleranceProvider::class);
+        $toleranceProvider->method('current')->willReturn($configuredTolerance);
+
+        return new DepartmentsBonusOnTimeMetricStrategy(
+            $repo,
+            $security,
+            $this->makeWorkingDayCalculator(),
+            $toleranceProvider,
+        );
     }
 
     /**

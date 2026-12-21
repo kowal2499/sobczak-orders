@@ -21,6 +21,14 @@ export default {
 					dayType: 'Day type',
 					description: 'Description',
 				}
+			},
+			onTimeTolerance: {
+				title: 'On-time tolerance',
+				valueTitle: 'Tolerance (working days)',
+				currentTitle: 'Current value',
+				defaultTitle: 'Default value',
+				days: '{days} working days',
+				fetchError: 'Could not load the tolerance',
 			}
 		}
 	},
@@ -46,6 +54,14 @@ export default {
 					dayType: 'Typ dnia',
 					description: 'Opis',
 				}
+			},
+			onTimeTolerance: {
+				title: 'Widełki terminowości',
+				valueTitle: 'Widełki (dni robocze)',
+				currentTitle: 'Obowiązująca wartość',
+				defaultTitle: 'Wartość domyślna',
+				days: '{days} dni roboczych',
+				fetchError: 'Nie udało się pobrać widełek',
 			}
 		}
 	}

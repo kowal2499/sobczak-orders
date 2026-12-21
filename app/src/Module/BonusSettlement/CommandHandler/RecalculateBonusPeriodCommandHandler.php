@@ -11,6 +11,7 @@ use App\Module\BonusSettlement\Repository\BonusPeriodRepository;
 use App\Module\BonusSettlement\Service\DepartmentFactorsCalculator;
 use App\Module\ActivityLog\Command\AddActivityLogCommand;
 use App\Module\BonusSettlement\Service\DepartmentMembershipProvider;
+use App\Module\WorkConfiguration\Service\OnTimeToleranceProvider;
 use App\System\CommandBus;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -30,6 +31,7 @@ class RecalculateBonusPeriodCommandHandler
         private readonly DepartmentMembershipProvider $membershipProvider,
         private readonly EntityManagerInterface $em,
         private readonly CommandBus $commandBus,
+        private readonly OnTimeToleranceProvider $toleranceProvider,
     ) {
     }
 
@@ -43,7 +45,8 @@ class RecalculateBonusPeriodCommandHandler
             throw new \InvalidArgumentException('Okres jest zamknięty - najpierw otwórz go ponownie.');
         }
 
-        $tolerance = $command->toleranceDays ?? $period->getToleranceDays();
+        // otwarty okres nie jest jeszcze rozliczony, więc idzie za obowiązującą regułą
+        $tolerance = $this->toleranceProvider->current();
         $sums = $this->factorsCalculator->forRange(
             $period->getRangeStart(),
             $period->getRangeEnd(),

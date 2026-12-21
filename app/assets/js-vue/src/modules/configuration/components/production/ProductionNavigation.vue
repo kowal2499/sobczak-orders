@@ -6,6 +6,7 @@ export default {
             return [
                 { name: this.$t('config.production.calendarTitle'), id: 'working-days-calendar' },
                 { name: this.$t('config.production.capacityTitle'), id: 'daily-capacity' },
+                { name: this.$t('config.onTimeTolerance.title'), id: 'on-time-tolerance' },
             ]
         }
     },

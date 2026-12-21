@@ -9,9 +9,9 @@ use App\Module\Reports\Production\DTO\AttentionLineDTO;
 use App\Module\Reports\Production\DTO\ProductionReportRecordDTO;
 use App\Module\Reports\Production\Metric\AbstractMetricStrategy;
 use App\Module\Reports\Production\Metric\DepartmentFactorRule;
-use App\Module\Reports\Production\Metric\DepartmentsBonusOnTimeMetricStrategy;
 use App\Module\Reports\Production\Provider\DashboardMetricProvider;
 use App\Module\Reports\Schedule\Service\ScheduleCapacityService;
+use App\Module\WorkConfiguration\Service\OnTimeToleranceProvider;
 
 /**
  * Liczy wartości wszystkich mierników pulpitu dla dnia - zawsze firmowo, w rozbiciu na klientów,
@@ -37,6 +37,7 @@ class MetricSnapshotCollector
     public function __construct(
         private readonly DashboardMetricProvider $metrics,
         private readonly ScheduleCapacityService $scheduleCapacity,
+        private readonly OnTimeToleranceProvider $toleranceProvider,
     ) {
     }
 
@@ -113,7 +114,7 @@ class MetricSnapshotCollector
      */
     private function collectOnTime(\DateTimeImmutable $monthStart, \DateTimeImmutable $day): void
     {
-        $tolerance = DepartmentsBonusOnTimeMetricStrategy::DEFAULT_TOLERANCE_DAYS;
+        $tolerance = $this->toleranceProvider->current();
         $params = ['toleranceDays' => $tolerance];
 
         $records = $this->metrics->getMetric('departments_bonus_on_time', $monthStart, $day, false, [

@@ -13,6 +13,7 @@ export default {
     },
     header: {
         tolerance: 'Tolerancja: {days} dni roboczych',
+        tolerance_outdated: 'Okres przeliczono z tolerancją {used} dni roboczych, a obowiązuje {configured}. Przelicz okres, żeby zastosować obowiązującą wartość.',
         calculated_at: 'Przeliczono',
         never_calculated: 'jeszcze nie przeliczono',
         total_granted: 'Suma przyznana',
@@ -43,7 +44,7 @@ export default {
     },
     confirm: {
         create: 'Wybierz miesiąc, dla którego założyć okres rozliczeniowy.',
-        recalculate: 'Wsad zostanie odświeżony z raportu. Korekty i notatki zostaną zachowane.',
+        recalculate: 'Wsad zostanie odświeżony z raportu z obowiązującą tolerancją ({days} dni roboczych). Korekty i notatki zostaną zachowane.',
         reset: 'Wszystkie korekty i notatki w tym okresie zostaną usunięte. Nie da się tego cofnąć.',
         close: 'Po zamknięciu nic w tym okresie nie da się zmienić bez ponownego otwarcia.',
         reopen: 'Otwarcie rozliczonego miesiąca zostanie zapisane w dzienniku.',

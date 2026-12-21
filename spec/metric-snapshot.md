@@ -36,9 +36,10 @@ Obłożenie to plan: `capacity` liczy pełny bieżący i następny miesiąc (`pe
 `weekly_capacity` - 6 tygodni od bieżącego (`period_key` = tydzień ISO). Uzupełnianie wstecz pomija
 mierniki stanowe, bo wyszłyby z dzisiejszego stanu.
 
-**Terminowość z widełkami rozliczeń.** `on_time_*` liczone zawsze z
-`DepartmentsBonusOnTimeMetricStrategy::DEFAULT_TOLERANCE_DAYS`, zapisanym w `params`. Suwak z pulpitu
-to podgląd i do historii nie trafia.
+**Terminowość z widełkami rozliczeń.** `on_time_*` liczone zawsze z widełkami z konfiguracji pracy
+(`OnTimeToleranceProvider::current()`), zapisanymi w `params`. Po zmianie widełek minione dni zostają
+nietknięte - każdy ma w `params` wartość, z którą go policzono. Suwak z pulpitu to podgląd i do
+historii nie trafia.
 
 **Jedna reguła sumowania.** `DepartmentFactorRule` decyduje, które rekordy wchodzą do sumy działu -
 używa jej i rozliczenie premii, i kolektor (odpowiednik `DepartmentMetricMixin.aggregateByDepartment`).

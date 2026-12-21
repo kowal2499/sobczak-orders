@@ -78,7 +78,7 @@ export default {
     'tolerance': {
         'label': 'Widełki:',
         'unit': 'dni rob.',
-        'hint': 'Tolerancja terminu w dniach roboczych. Tylko jako podgląd - nie zapisuje się.',
+        'hint': 'Wartość poglądowa, zapis w konfiguracji produkcji',
     },
     'capacityMetric': 'Obłożenie działów produkcji',
     'weeklyCapacityMetric': 'Obłożenie tygodniowe',

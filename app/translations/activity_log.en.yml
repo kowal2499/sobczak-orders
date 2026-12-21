@@ -24,6 +24,9 @@ activity_log:
             adjusted_with_note: 'Bonus adjusted %period%: %userLabel%, %departmentLabel% - %valueBefore% → %valueAfter% (%note%)'
     metric_snapshot:
         captured: 'Metric history recalculated manually for %date% (rows saved: %rows%)'
+    work_configuration:
+        on_time_tolerance:
+            changed: 'On-time tolerance changed: %valueBefore% → %valueAfter% working days'
     user:
         logged_in: 'Signed in'
         logged_out: 'Signed out'
