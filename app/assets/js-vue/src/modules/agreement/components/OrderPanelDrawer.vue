@@ -27,6 +27,7 @@
                     :task-statuses="taskStatuses"
                     :active-department="activeDepartment"
                     @saved="onSaved"
+                    @changed="$emit('changed')"
                     @dirty-change="onDirtyChange"
                     @busy-change="busy = $event"
                     @saving-change="saving = $event"

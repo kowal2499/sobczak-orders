@@ -7,6 +7,15 @@
                 </collapsible-card>
 
                 <collapsible-card :title="$t('orders.orderProcessing')" :locked="locked">
+                    <LineStatusActions
+                        v-if="orderData.id"
+                        ref="statusActions"
+                        class="mb-3"
+                        :line-id="orderData.id"
+                        :display-number="displayNumber"
+                        :dirty="isDirty"
+                        @status-changed="onStatusChanged"
+                    />
                     <details-widget
                         v-model="orderData"
                         :taskStatuses="taskStatuses"
@@ -88,12 +97,14 @@
     import TasksView from '@/modules/task/view/TasksView'
     import ActivityLogList from '@/modules/agreement/components/ActivityLogList.vue'
     import { fetchActivityLogsForAgreementLine } from '@/modules/agreement/repository/activityLogRepository'
+    import LineStatusActions from '@/modules/agreement/components/LineStatusActions.vue'
+    import { orderDisplayNumber } from '@/helpers'
 
     export default {
         name: "SingleOrder",
         components: {
             CollapsibleCard, ProductionWidget, DetailsWidget, ProductWidget, AttachmentsWidget, AgreementWidget,
-            Sidebar, FactorsView, TasksView, ActivityLogList,
+            Sidebar, FactorsView, TasksView, ActivityLogList, LineStatusActions,
         },
         props: ['lineId', 'taskStatuses', 'activeDepartment'],
 
@@ -180,6 +191,49 @@
                 this.savedSnapshot = _.cloneDeep(this.orderData);
             },
 
+            load() {
+                this.locked = true;
+
+                return ordersApi.fetchAgreements({ agreementLineId: this.lineId })
+                    .then(({data}) => {
+                        if (data.data && Array.isArray(data.data) && data.data.length === 1) {
+                            const src = data.data[0];
+                            this.orderData = {
+                                id: src.id,
+                                confirmedDate: src.confirmedDate,
+                                factor: src.factor,
+                                status: src.status,
+                                internalNumber: src.internalNumber,
+                                Product: src.Product,
+                                Agreement: src.Agreement,
+                                description: src.description,
+                                productions: {
+                                    tasks: src.productions,
+                                    tags: src.tags.map(tag => tag.tagDefinition.slug),
+                                    tagsData: src.tags.map(tag => ({
+                                      slug: tag.tagDefinition.slug,
+                                      createdAt: tag.createdAt,
+                                      userName: tag.user.userFullName
+                                    }))
+                                }
+                            }
+                            this.snapshot();
+                        }
+                    })
+                    .catch(() => {})
+                    .finally(() => {
+                        this.locked = false;
+                    })
+            },
+
+            // The status change touched productions and the read model, so what the panel holds is stale.
+            async onStatusChanged() {
+                await this.load();
+                this.$refs.activityLog?.load();
+                EventBus.$emit('statusUpdated');
+                this.$emit('changed');
+            },
+
             revert() {
                 if (this.savedSnapshot) {
                     this.orderData = _.cloneDeep(this.savedSnapshot);
@@ -213,38 +267,7 @@
         mounted() {
             window.addEventListener('beforeunload', this.handleBeforeunload);
 
-            this.locked = true;
-
-            ordersApi.fetchAgreements({ agreementLineId: this.lineId })
-                .then(({data}) => {
-                    if (data.data && Array.isArray(data.data) && data.data.length === 1) {
-                        const src = data.data[0];
-                        this.orderData = {
-                            id: src.id,
-                            confirmedDate: src.confirmedDate,
-                            factor: src.factor,
-                            status: src.status,
-                            internalNumber: src.internalNumber,
-                            Product: src.Product,
-                            Agreement: src.Agreement,
-                            description: src.description,
-                            productions: {
-                                tasks: src.productions, 
-                                tags: src.tags.map(tag => tag.tagDefinition.slug),
-                                tagsData: src.tags.map(tag => ({
-                                  slug: tag.tagDefinition.slug,
-                                  createdAt: tag.createdAt,
-                                  userName: tag.user.userFullName
-                                }))
-                            }
-                        }
-                        this.snapshot();
-                    }
-                })
-                .catch(() => {})
-                .finally(() => {
-                    this.locked = false;
-                })
+            this.load();
         },
 
         beforeDestroy() {
@@ -278,6 +301,9 @@
             },
             canAddNewTask() {
                 return this.orderData && false === this.orderData.productions.tasks.some(task => task.id === null)
+            },
+            displayNumber() {
+                return orderDisplayNumber(this.orderData.Agreement?.orderNumber, this.orderData.internalNumber);
             },
             canManageFactors() {
                 return this.$user.can('production.factor_adjustment');

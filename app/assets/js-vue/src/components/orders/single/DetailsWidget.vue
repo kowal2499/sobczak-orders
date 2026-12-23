@@ -1,20 +1,6 @@
 <template>
     <div class="sb-info-card" v-if="value">
         <div class="row">
-            <div class="col-sm-6">
-                <div class="form-group">
-                    <label>Status</label><br>
-                    <div v-for="(singleStatus, key) in taskStatuses" :key="key">
-                        <label>
-                            <input type="radio" :value="key" v-model="status" disabled>
-                            {{ singleStatus }}
-                        </label>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row">
             <div class="col-md-10">
                 <div class="form-group">
                     <label>{{ $t('deliveryDate') }}</label><br>

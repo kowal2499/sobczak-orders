@@ -269,6 +269,10 @@ listami, gdzie dziś decyduje tylko grant.
    (zgodność z `forReadModelRow()`), E2E `AgreementLineStatusShowTest` i wiersz w
    `CustomerOwnershipTest`.
 4. `LineStatusActions` w panelu, przeładowanie i powiadamianie (5.1, 5.2), test jest.
+   **Zrobione.** Jest nie montuje komponentów Vue (brak `@vue/test-utils`, środowisko `node`), więc
+   logika akcji (widoczność, kolejność, blokada przy `dirty`, komunikat błędu) siedzi w
+   `modules/agreement/panelStatusActions.js` i to ją pokrywa test; komponent tylko ją wywołuje.
+   Lista radiowa statusów zniknęła z `DetailsWidget` już w tym kroku, reszta z 5.4 zostaje na krok 6.
 5. Start produkcji z panelu (5.3).
 6. Sprzątanie z 5.4.
 
