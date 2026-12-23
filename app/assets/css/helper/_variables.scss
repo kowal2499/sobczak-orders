@@ -81,7 +81,7 @@ $border-radius-lg: 0.5rem;
 
     --colorPrimary: #{$mainBlue};
     --colorPrimaryDark: #{$primaryDark};
-    --colorPrimaryRgb: #{color.red($mainBlue)}, #{color.green($mainBlue)}, #{color.blue($mainBlue)};
+    --colorPrimaryRgb: #{color.channel($mainBlue, "red", $space: rgb)}, #{color.channel($mainBlue, "green", $space: rgb)}, #{color.channel($mainBlue, "blue", $space: rgb)};
 
     --colorSecondary: #{$btnSecondaryBg};
     --colorSecondaryBg: #{$secondaryBg};
@@ -101,7 +101,7 @@ $border-radius-lg: 0.5rem;
     --colorWhite90: #F4F4F4;
 
     --colorGray: #{$gray};
-    --colorGrayRgb: #{color.red($gray)}, #{color.green($gray)}, #{color.blue($gray)};
+    --colorGrayRgb: #{color.channel($gray, "red", $space: rgb)}, #{color.channel($gray, "green", $space: rgb)}, #{color.channel($gray, "blue", $space: rgb)};
 
     --colorGrayLight10: #{$grayLight10};
     --colorGrayLight20: #{$grayLight20};
@@ -117,11 +117,11 @@ $border-radius-lg: 0.5rem;
     --colorGrayLight3: #{$lightgray3};
 
     --colorSuccess: #{$green};
-    --colorSuccessRgb: #{color.red($green)}, #{color.green($green)}, #{color.blue($green)};
+    --colorSuccessRgb: #{color.channel($green, "red", $space: rgb)}, #{color.channel($green, "green", $space: rgb)}, #{color.channel($green, "blue", $space: rgb)};
 
     --colorYellow: #{$yellow};
-    --colorYellowRgb: #{color.red($yellow)}, #{color.green($yellow)}, #{color.blue($yellow)};
+    --colorYellowRgb: #{color.channel($yellow, "red", $space: rgb)}, #{color.channel($yellow, "green", $space: rgb)}, #{color.channel($yellow, "blue", $space: rgb)};
 
     --colorRed: #{$red};
-    --colorRedRgb: #{color.red($red)}, #{color.green($red)}, #{color.blue($red)};
+    --colorRedRgb: #{color.channel($red, "red", $space: rgb)}, #{color.channel($red, "green", $space: rgb)}, #{color.channel($red, "blue", $space: rgb)};
 }

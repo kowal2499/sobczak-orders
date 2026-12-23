@@ -49,8 +49,7 @@ USER root
 # Install composer
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer --version=2.7.0
 # Install symfony cli
-RUN curl -sS https://get.symfony.com/cli/installer | bash
-RUN mv $HOME/.symfony5/bin/symfony /usr/local/bin/symfony
+RUN curl -sS https://get.symfony.com/cli/installer | bash -s -- --install-dir=/usr/local/bin
 # Install deployer
 RUN curl -LO https://deployer.org/deployer.phar && \
     mv deployer.phar /usr/local/bin/dep && \
