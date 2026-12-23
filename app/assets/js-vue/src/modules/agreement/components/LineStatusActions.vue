@@ -1,25 +1,38 @@
 <template>
     <div class="line-status-actions">
-        <div class="mb-2">
+        <div class="d-flex align-items-center flex-wrap gap-2">
             <span v-if="statusBadge" class="badge" :class="statusBadge.className">{{ statusBadge.name }}</span>
             <i v-else-if="loading" class="fa fa-spinner fa-spin" aria-hidden="true" />
-        </div>
 
-        <div v-if="actions.length" class="d-flex flex-wrap gap-2">
-            <button
-                v-for="action in actions"
-                :key="action.transition"
-                type="button"
-                class="btn btn-sm"
-                :class="'btn-' + action.variant"
-                :disabled="action.disabled || busy"
-                :title="action.disabled ? $t('statusActionsDirtyHint') : null"
-                @click="apply(action)"
+            <b-dropdown
+                v-if="actions.length"
+                size="sm"
+                variant="outline-primary"
+                :text="$t('changeStatus')"
+                :disabled="dirty || busy"
+                :title="dirty ? $t('statusActionsDirtyHint') : null"
             >
-                <i :class="action.icon" aria-hidden="true" /> {{ $t(action.labelKey) }}
-            </button>
+                <b-dropdown-item
+                    v-for="action in regularActions"
+                    :key="action.transition"
+                    @click="apply(action)"
+                >
+                    <i :class="action.icon" aria-hidden="true" /> {{ $t(action.labelKey) }}
+                </b-dropdown-item>
+                <template v-if="dangerActions.length">
+                    <b-dropdown-divider v-if="regularActions.length" />
+                    <b-dropdown-item
+                        v-for="action in dangerActions"
+                        :key="action.transition"
+                        variant="danger"
+                        @click="apply(action)"
+                    >
+                        <i :class="action.icon" aria-hidden="true" /> {{ $t(action.labelKey) }}
+                    </b-dropdown-item>
+                </template>
+            </b-dropdown>
+            <span v-else-if="statusInfo" class="text-muted small">{{ $t('noStatusActions') }}</span>
         </div>
-        <p v-else-if="statusInfo" class="text-muted small mb-0">{{ $t('noStatusActions') }}</p>
 
         <p v-if="dirty && actions.length" class="text-muted small mt-2 mb-0">{{ $t('statusActionsDirtyHint') }}</p>
     </div>
@@ -51,6 +64,12 @@ export default {
     computed: {
         actions() {
             return panelStatusActions(this.$user, this.statusInfo, { dirty: this.dirty })
+        },
+        regularActions() {
+            return this.actions.filter(action => action.variant !== 'outline-danger')
+        },
+        dangerActions() {
+            return this.actions.filter(action => action.variant === 'outline-danger')
         },
         statusBadge() {
             return this.statusInfo ? agreementStatusesMap[this.statusInfo.status] || null : null
