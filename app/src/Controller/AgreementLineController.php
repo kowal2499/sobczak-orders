@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\AgreementLine;
+use App\Entity\Production;
 use App\Entity\User;
 use App\Form\AgreementLineType;
 use App\Message\Task\UpdateStatusCommand;
@@ -131,32 +132,31 @@ class AgreementLineController extends BaseController
             /** @var AgreementLine $agreementLine */
             $agreementLine = $form->getData();
 
+            $payload = json_decode($request->getContent(), true) ?? [];
+            $records = $this->currentProductionRecords($agreementLine, $payload['productions'] ?? []);
+
+            foreach ($records as [$production, $record]) {
+                $statusChanged = isset($record['status'])
+                    && (string) $record['status'] !== $production->getStatus();
+                if ($production->isGhost() && $statusChanged) {
+                    throw new \LogicException($translator->trans(
+                        'Nie można zmieniać statusów zadań w trybie prognozy. Najpierw zleć produkcję.',
+                        [],
+                        'agreements',
+                    ));
+                }
+                $this->applyProductionRecord($production, $record);
+            }
+
             $em->persist($agreementLine);
             $em->flush();
 
             $this->logProductionDateChanges($agreementLine, $oldProductionDates, $commandBus);
 
-            $payload = json_decode($request->getContent(), true) ?? [];
-            $productions = $payload['productions'] ?? [];
-
-            $productionsBySlug = [];
-            foreach ($agreementLine->getProductions() as $prod) {
-                $productionsBySlug[$prod->getDepartmentSlug()] = $prod;
-            }
-
-            foreach ($productions as $record) {
-                $production = $productionsBySlug[$record['departmentSlug']] ?? null;
-                if ($production !== null && $production->isGhost() && isset($record['status']) && (string) $record['status'] !== $production->getStatus()) {
-                    throw new \LogicException($translator->trans('Nie można zmieniać statusów zadań w trybie prognozy. Najpierw zleć produkcję.', [], 'agreements'));
-                }
-            }
-
-            foreach ($productions as $record) {
-                $production = $productionsBySlug[$record['departmentSlug']] ?? null;
-                if ($production === null) {
+            foreach ($records as [$production, $record]) {
+                if (!isset($record['status'])) {
                     continue;
                 }
-
                 $messageBus->dispatch(new UpdateStatusCommand(
                     $production->getId(),
                     $record['status']
@@ -181,6 +181,68 @@ class AgreementLineController extends BaseController
             ObjectNormalizer::GROUPS => ['_linePanel'],
             DateTimeNormalizer::FORMAT_KEY => 'Y-m-d H:i:s',
         ]);
+    }
+
+    /**
+     * The panel sends the productions it loaded, which may predate a production start made
+     * elsewhere. Records are matched by department and never add or remove productions; one whose
+     * forecast flag no longer matches the database is stale and skipped.
+     *
+     * @param array<int, array<string, mixed>> $records
+     * @return array<int, array{0: Production, 1: array<string, mixed>}>
+     */
+    private function currentProductionRecords(AgreementLine $agreementLine, array $records): array
+    {
+        $productionsBySlug = [];
+        foreach ($agreementLine->getProductions() as $production) {
+            $productionsBySlug[$production->getDepartmentSlug()] = $production;
+        }
+
+        $current = [];
+        foreach ($records as $record) {
+            $production = $productionsBySlug[$record['departmentSlug'] ?? null] ?? null;
+            if ($production === null) {
+                continue;
+            }
+            if (isset($record['isGhost']) && (bool) $record['isGhost'] !== $production->isGhost()) {
+                continue;
+            }
+            $current[] = [$production, $record];
+        }
+
+        return $current;
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function applyProductionRecord(Production $production, array $record): void
+    {
+        if (array_key_exists('dateStart', $record)) {
+            $production->setDateStart($this->parseProductionDate($record['dateStart']));
+        }
+        if (array_key_exists('dateEnd', $record)) {
+            $production->setDateEnd($this->parseProductionDate($record['dateEnd']));
+        }
+        if (array_key_exists('title', $record)) {
+            $production->setTitle($record['title']);
+        }
+        if (array_key_exists('description', $record)) {
+            $production->setDescription($record['description']);
+        }
+    }
+
+    private function parseProductionDate(mixed $value): ?\DateTime
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $date = is_string($value) ? \DateTime::createFromFormat('Y-m-d H:i:s', $value) : false;
+        if ($date === false) {
+            throw new \InvalidArgumentException('Invalid production date: ' . json_encode($value));
+        }
+
+        return $date;
     }
 
     /**
