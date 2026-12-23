@@ -163,11 +163,60 @@ komunikatem).
 | 10 W realizacji | - | gdy produkcja zakończona | gdy produkcja zakończona (P1) | tak | - |
 | 15 Magazyn | - | - | tak | tak | - |
 | 20 Archiwum | - | tak (P2) | - | tak | - |
-
-Uprawnienia do akcji (P5): `TO_WAREHOUSE` i `TO_ARCHIVE` wymagają `ROLE_PRODUCTION`, `TO_TRASH`
-i `RESTORE` wymagają `order.manage`. Polityka ich nie sprawdza - to zadanie kontrolera i frontu,
-a polityka odpowiada tylko na pytanie, czy przejście jest dozwolone dla danej linii.
 | 25 Kosz | - | - | - | - | tak -> 10 gdy jest produkcja, inaczej 5 |
+
+Status spoza enuma (`NULL` albo np. `0` z fabryk testowych) polityka traktuje jak "Oczekujące".
+
+Uprawnienia do akcji (P5, rozdz. 5a) daje `StatusTransition::grant()`. Polityka ich nie sprawdza -
+to zadanie kontrolera i frontu, a polityka odpowiada tylko na pytanie, czy przejście jest dozwolone
+dla danej linii.
+
+## 5a. Uprawnienia: z ról Symfony na granty
+
+Operacje na zamówieniach sprawdzały role Symfony (`ROLE_PRODUCTION`, często w docblockach
+`@IsGranted`). Przy okazji tej polityki przechodzą na granty z modułu ról i grantów:
+
+| akcja | grant | wcześniej |
+|---|---|---|
+| `TO_WAREHOUSE` | `order.status:warehouse` | `ROLE_PRODUCTION` |
+| `TO_ARCHIVE` | `order.status:archive` | `ROLE_PRODUCTION` |
+| `TO_TRASH` | `order.status:trash` | `ROLE_PRODUCTION` |
+| `RESTORE` | `order.status:restore` | `ROLE_PRODUCTION` |
+| `START_PRODUCTION` | `production.start` | `ROLE_PRODUCTION` |
+
+`order.status` jest grantem typu `select` w module order, `production.start` typu `boolean` w module
+production. Bez fallbacku na rolę: od wdrożenia akcję otwiera tylko grant (albo `authorization.admin`).
+
+**Migracja danych** `Version20261223120000` wstawia oba granty do `auth_grant` (rejestracja modułów
+idzie po migracjach, por. `Version20260629120000`), zakłada rolę grantów **"Pracownik produkcji
+(podstawowe)"** z pięcioma wartościami z tabeli i przypisuje ją użytkownikom, którzy mieli
+`ROLE_PRODUCTION` lub `ROLE_ADMIN` w kolumnie `roles` - hierarchia ról dawała im dziś te akcje. Nikt
+nie traci ani nie zyskuje dostępu w dniu wdrożenia. Na zrzucie produkcji to 23 użytkowników.
+
+Rola, a nie wartości na użytkownikach, bo ma docelowo zastąpić `ROLE_PRODUCTION`: kolejne operacje
+przenoszone z tej roli dostają grant dopisany do niej, bez nowej migracji danych użytkowników, a
+nowej osobie nadaje się jedną rolę. Wyjątek dla pojedynczej osoby nadal jest możliwy - wartość
+`false` na użytkowniku wygrywa z rolą. Istniejące role grantów ("Kierownik Produkcji", role działów)
+nie pokrywają posiadaczy `ROLE_PRODUCTION`, dlatego osobna rola. Żeby zastąpić `ROLE_PRODUCTION`
+w całości, musi też przejąć to, co dziś daje jej hierarchia: `ROLE_PRODUCTION_VIEW` i `ROLE_PRODUCTS`.
+
+**Cache grantów.** `GrantsResolver` trzyma granty godzinę w puli `cache.app`, a `var/cache` jest
+współdzielony między wydaniami. `app:module:register` (uruchamiany przez deploy zaraz po migracjach)
+woła na końcu `AuthCacheService::invalidateAll()`.
+
+**Front** sprawdza te akcje przez `$user.hasGrant()`, które odzwierciedla serwer. `can()` przepuszcza
+`ROLE_ADMIN` bez grantów, czyli inaczej niż backend.
+
+**Co dalej (poza tym krokiem):**
+- nowi użytkownicy z `ROLE_PRODUCTION` nie dostają grantów sami - trzeba im nadać rolę
+  "Pracownik produkcji (podstawowe)" w panelu uprawnień,
+- `P5` z pierwotnej propozycji (kosz tylko dla `order.manage`) można teraz zrobić bez kodu: zabrać
+  `order.status:trash` i `:restore` roli "Pracownik produkcji (podstawowe)" w panelu,
+- pozostałe operacje na zamówieniach na rolach Symfony: `orders/delete` (`order.manage`, które jako
+  `select` przepuszcza tylko administratorów - do poprawy), `agreement_line/delete` (`ROLE_ADMIN`),
+  `agreement_line/update` i `production/update_status` (`ROLE_PRODUCTION`), odczyty
+  (`ROLE_PRODUCTION_VIEW`). Warto je przenieść tym samym wzorcem: grant dopisany do roli
+  "Pracownik produkcji (podstawowe)" (albo osobnej, gdy zakres jest inny niż `ROLE_PRODUCTION`).
 
 "Produkcja zakończona" pozostaje zdefiniowana przez `ProductionCompletionDateResolverService` (P3).
 Przejścia 15/20 -> 10 nie ma (P4).
@@ -176,8 +225,8 @@ Przejścia 15/20 -> 10 nie ma (P4).
 
 ### 6.1 Komenda
 
-`ChangeAgreementLineStatusCommand(int $agreementLineId, StatusTransition $transition, int $userId)`
-i handler, który w transakcji:
+`ChangeAgreementLineStatusCommand(int $agreementLineId, StatusTransition $transition)` i
+`ChangeAgreementLineStatusCommandHandler`, który w transakcji:
 
 1. ładuje linię, buduje kontekst,
 2. `assertAllowed()`, dla `RESTORE` bierze cel z `restoreTarget()`,
@@ -185,27 +234,30 @@ i handler, który w transakcji:
 4. loguje zdarzenie (rozdz. 6.3),
 5. po commicie wysyła `AgreementLineWasUpdatedEvent`.
 
-`START_PRODUCTION` nie idzie przez tę komendę. `ProductionController::startProduction` (docelowo
-własny handler) woła `assertAllowed($ctx, START_PRODUCTION)` przed utworzeniem produkcji, żeby nie
-dało się zlecić produkcji linii z kosza ani z archiwum.
+`START_PRODUCTION` nie idzie przez tę komendę (handler odrzuca ją jako `InvalidArgumentException`).
+`ProductionController::startProduction` (docelowo własny handler) wymaga `production.start` i woła
+`assertAllowed($ctx, START_PRODUCTION)` przed utworzeniem produkcji - zlecenie linii z kosza, archiwum
+lub magazynu daje 422.
 
 ### 6.2 Endpoint
 
-`POST /agreement-line/{id}/status` z ciałem `{"transition": "to_warehouse"}`. Uprawnienie
+`POST /agreement-line/{id}/status` (`AgreementLineStatusController`, trasa
+`agreement_line_status_change`) z ciałem `{"transition": "to_warehouse"}`. Uprawnienie
 zależy od akcji (rozdz. 5, P5), więc kontroler sprawdza je przez `denyAccessUnlessGranted()` po
 odczytaniu akcji, a nie atrybutem na metodzie. Zawsze dochodzi `ASSIGNED_CUSTOMER`. Nieznana akcja
-daje 400, brak uprawnienia 403, niedozwolone przejście 422.
+daje 400 (także `start_production`), brak uprawnienia 403, niedozwolone przejście 422.
 
 Stary `POST /agreement_line/archive/{id}/{statusId}` na czas przejścia tłumaczy `statusId` na akcję
 (15 -> `TO_WAREHOUSE`, 20 -> `TO_ARCHIVE`, 25 -> `TO_TRASH`, 5 i 10 -> `RESTORE`) i deleguje do
-komendy. Inne wartości dają 400. Usuwamy go po przejściu frontu na nowy endpoint.
+komendy. Inne wartości dają 400. Obsługuje go ten sam kontroler (ta sama ścieżka i nazwa trasy,
+bo front buduje URL po nazwie). Usuwamy go po przejściu frontu na nowy endpoint.
 
 ### 6.3 Dziennik
 
-`AgreementActivityLogType::forStatus()` zastępujemy mapowaniem z akcji: `TO_WAREHOUSE` ->
-`sent_to_warehouse`, `TO_ARCHIVE` -> `archived`, `TO_TRASH` -> `trashed` (nowy typ, P6),
-`RESTORE` -> `restored` niezależnie od celu. Nowe klucze wymagają wpisów w
-`translations/activity_log.*.yml`.
+`AgreementActivityLogType::forStatus()` zastąpiło `forTransition()`: `TO_WAREHOUSE` ->
+`sent_to_warehouse`, `TO_ARCHIVE` -> `archived`, `TO_TRASH` -> `deleted` (do czasu decyzji P6,
+potem `trashed`), `RESTORE` -> `restored` niezależnie od celu - także przy powrocie do 10, który
+wcześniej nie zostawiał wpisu.
 
 ## 7. Front
 
@@ -214,9 +266,9 @@ komendy. Inne wartości dają 400. Usuwamy go po przejściu frontu na nowy endpo
 - `LineActions` i `LineActions2` przestają liczyć reguły. Widoczność akcji =
   `line.availableStatusTransitions.includes(x) && $user.can(...)`.
 - Dla listy zamówień (encja, `/api/agreement-line/fetch`) pole liczy normalizer z tej samej polityki.
-- Pozycja "Przenieś do kosza" dostaje `v-if="canTrash"`, a `canTrash` i przywrócenie sprawdzają
-  `order.manage` (dziś `canTrash` sprawdza `CAN_ORDERS_DELETE` i nie jest użyty). Magazyn i
-  Archiwum zostają przy `CAN_PRODUCTION`.
+- Zrobione w kroku 2: widoczność akcji w `LineActions` i `LineActions2` (Magazyn, Archiwum, Kosz,
+  Przywróć, Zleć produkcję) sprawdza `$user.hasGrant()` z rozdz. 5a. Kosz i Przywróć dostały
+  `v-if`, którego wcześniej nie miały.
 - Połączenie dwóch komponentów w jeden jest osobnym krokiem, gdy obie listy będą korzystać z read
   modelu.
 
@@ -227,7 +279,8 @@ komendy. Inne wartości dają 400. Usuwamy go po przejściu frontu na nowy endpo
   przywracanie staje się zbędne. Test `testShouldIgnoreStatusChangeSentToUpdateEndpoint` zostaje.
 - Flaga `archived` - usunąć odczyty, potem kolumnę migracją (oraz `isArchived` w read modelu).
 - Uprawnienia w docblockach (`@isGranted` w `AgreementLineController`, `ProductionController`)
-  zamienić na atrybuty, żeby nie zależeć od wielkości liter w parserze adnotacji.
+  zamienić na atrybuty, żeby nie zależeć od wielkości liter w parserze adnotacji. Zrobione dla
+  zmiany statusu i `startProduction`, zostały pozostałe metody obu kontrolerów.
 
 ## 9. Pytania do rozstrzygnięcia
 
@@ -235,10 +288,12 @@ Rozstrzygnięte (23.12.2026):
 
 - **P1.** 10 -> 20 z pominięciem magazynu - **dozwolone**, jak dziś.
 - **P2.** 20 -> 15 (powrót z archiwum do magazynu) - **dozwolone**, jak dziś.
-- **P5.** Uprawnienia - **zgodnie z propozycją**: Magazyn i Archiwum `ROLE_PRODUCTION`, kosz
-  i przywrócenie `order.manage`. Dziś kosz i przywrócenie wymagają `ROLE_PRODUCTION`, więc
-  użytkownik z `order.manage` bez `ROLE_PRODUCTION` zyska te akcje, a użytkownik z
-  `ROLE_PRODUCTION` bez `order.manage` je straci.
+- **P5.** Uprawnienia - **zmienione przy kroku 2**: zamiast ról Symfony osobne granty na każdą
+  akcję (`order.status:*`, `production.start`, rozdz. 5a), zebrane w roli grantów "Pracownik
+  produkcji (podstawowe)", którą migracja nadaje osobom mającym odpowiednie role. Gołe
+  `order.manage` z pierwotnej propozycji nie zadziałałoby: to grant typu `select`, więc użytkownicy
+  mają tylko `order.manage:create` / `:update`, a `isGranted('order.manage')` przechodzi wyłącznie
+  przy `authorization.admin`.
 
 Otwarte:
 
@@ -258,7 +313,8 @@ Otwarte:
 - **E2E** `ChangeAgreementLineStatusTest` - happy path dla każdej akcji z weryfikacją w bazie i
   w read modelu, 422 dla niedozwolonego przejścia, 400 dla nieznanej akcji, 403 bez uprawnienia
   i dla cudzego klienta.
-- **E2E** `startProduction` - 422 dla linii w koszu i w archiwum.
+- **E2E** `ProductionStartGuardTest` - 422 dla linii w koszu, archiwum i magazynie, 403 bez
+  `production.start`, linia z samymi duchami nadal startuje.
 - **E2E** stary endpoint - mapowanie `statusId` i 400 dla wartości spoza tabeli.
 - Istniejący `AgreementLineStatusLogTest` dostosować do nowych typów logu.
 
@@ -272,5 +328,5 @@ Otwarte:
 
 Każdy krok to osobny commit. Po rozstrzygnięciu P1 i P2 tabela przejść nie blokuje niczego, co
 użytkownicy robią dziś przez interfejs (poza zleceniem produkcji z kosza lub archiwum, którego front
-i tak nie pokazuje). Realna zmiana w kroku 2 to uprawnienia z P5 - przed wdrożeniem warto sprawdzić,
-kto ma `ROLE_PRODUCTION` bez `order.manage` i odwrotnie. P3, P4, P6 i P7 nie blokują kroków 1-3.
+i tak nie pokazuje). Uprawnienia przechodzą na granty z migracją danych, więc wdrożenie kroku 2 nie
+zmienia, kto co może. P3, P4, P6 i P7 nie blokują kroków 1-3.

@@ -248,37 +248,6 @@ class AgreementLineController extends BaseController
     }
 
     /**
-     * @isGranted("ROLE_PRODUCTION")
-     *
-     * @param AgreementLine $agreementLine
-     * @param $statusId
-     * @param EntityManagerInterface $em
-     * @param EventBus $eventBus
-     * @return JsonResponse
-     */
-    #[Route(path: '/agreement_line/archive/{id}/{statusId}', name: 'agreement_line_archive', options: ['expose' => true], methods: ['POST'])]
-    #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
-    public function setStatus(
-        AgreementLine $agreementLine,
-        $statusId,
-        EntityManagerInterface $em,
-        EventBus $eventBus,
-        CommandBus $commandBus,
-    ): JsonResponse
-    {
-        $agreementLine->setStatus((int)$statusId);
-        $em->flush();
-        $eventBus->dispatch(new AgreementLineWasUpdatedEvent($agreementLine->getId()));
-
-        $logType = AgreementActivityLogType::forStatus((int) $statusId);
-        if ($logType !== null) {
-            $commandBus->dispatch(new LogAgreementLineActivityCommand($agreementLine->getId(), $logType));
-        }
-
-        return $this->json([]);
-    }
-
-    /**
      * @isGranted("ROLE_ADMIN")
      *
      * @param AgreementLine $agreementLine

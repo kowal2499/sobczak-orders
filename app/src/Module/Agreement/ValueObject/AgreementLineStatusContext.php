@@ -10,7 +10,7 @@ use App\Module\Agreement\ReadModel\ProductionRM;
 final class AgreementLineStatusContext
 {
     /**
-     * $status is null for a handful of legacy lines stored without a status.
+     * $status is null for legacy lines stored without a status or with a value outside the enum.
      */
     public function __construct(
         public readonly ?AgreementLineStatus $status,
@@ -41,6 +41,6 @@ final class AgreementLineStatusContext
 
     private static function statusOf(?int $value): ?AgreementLineStatus
     {
-        return null === $value ? null : AgreementLineStatus::from($value);
+        return null === $value ? null : AgreementLineStatus::tryFrom($value);
     }
 }

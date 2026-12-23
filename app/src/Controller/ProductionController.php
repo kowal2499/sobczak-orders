@@ -6,6 +6,10 @@ use App\Entity\Definitions\TaskTypes;
 use App\Module\Agreement\ActivityLog\AgreementActivityLogType;
 use App\Module\Agreement\Command\LogAgreementLineActivityCommand;
 use App\Module\Agreement\Command\UpdateAgreementLineRM;
+use App\Module\Agreement\Exception\StatusTransitionNotAllowedException;
+use App\Module\Agreement\Service\AgreementLineStatusPolicy;
+use App\Module\Agreement\ValueObject\AgreementLineStatusContext;
+use App\Module\Agreement\ValueObject\StatusTransition;
 use App\Module\Production\ValueObject\DepartmentEnum;
 use App\Entity\StatusLog;
 use App\Exceptions\Production\ProductionAlreadyExistsException;
@@ -34,31 +38,43 @@ use App\Entity\AgreementLine;
 use Doctrine\ORM\EntityManagerInterface;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ProductionController extends BaseController
 {
 
     /**
-     * @IsGranted("ROLE_PRODUCTION")
-     * @param AgreementLine $agreementLine
-     * @param EntityManagerInterface $em
-     * @param MessageBusInterface $messageBus
-     * @param Request $request
-     * @param CommandBus $commandBus
-     * @return JsonResponse
      * @throws ProductionAlreadyExistsException
      */
     #[Route(path: '/production/start/{agreementLine}', methods: ['POST'])]
+    #[IsGranted('production.start')]
     #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
     public function startProduction(
         AgreementLine $agreementLine,
-//        ProductionTaskDatesResolver $datesResolver,
         EntityManagerInterface $em,
         MessageBusInterface $messageBus,
         Request $request,
         CommandBus $commandBus,
+        AgreementLineStatusPolicy $statusPolicy,
+        TranslatorInterface $translator,
     ): JsonResponse
     {
+        try {
+            $statusPolicy->assertAllowed(
+                AgreementLineStatusContext::fromEntity($agreementLine),
+                StatusTransition::START_PRODUCTION,
+            );
+        } catch (StatusTransitionNotAllowedException) {
+            return $this->json(
+                ['error' => $translator->trans(
+                    'Nie można zlecić produkcji zamówienia w tym statusie.',
+                    [],
+                    'agreements',
+                )],
+                Response::HTTP_UNPROCESSABLE_ENTITY,
+            );
+        }
+
         $params = $request->request->all();
         $schedule = [];
 

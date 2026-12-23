@@ -28,6 +28,7 @@
                     :action-fn="restoreOrderAction"
                     :label="$t('restoreOrder')"
                     icon-class="fa fa-undo"
+                    v-if="canRestore"
                 >
                     <p>{{ $t('areYouSureToRestoreOrder') }} {{ displayNumber }}'?</p>
                     <ul class="list-unstyled">
@@ -93,6 +94,7 @@
                     :label="$t('agreement_line_list.trashOrder')"
                     icon-class="fa fa-trash text-danger"
                     anchor-class="text-danger"
+                    v-if="canTrash"
                 >
                     <p>
                         {{ $t('agreement_line_list.trashConfirmQuestion', {num: displayNumber}) }}</p>
@@ -112,7 +114,7 @@
         </b-dropdown>
 
         <start-production-action
-            v-if="$user.can($privilages.CAN_PRODUCTION)"
+            v-if="$user.hasGrant('production.start')"
             v-model="startProductionState"
             :agreement-line="line"
             v-on="$listeners"
@@ -188,20 +190,24 @@ export default {
 
         canWarehouse() {
             return this.hasProduction &&
-                this.$user.can(this.$privilages.CAN_PRODUCTION) &&
+                this.$user.hasGrant('order.status:warehouse') &&
                 this.line.status !== AGREEMENT_LINE_STATUS_WAREHOUSE &&
                 this.isProductionCompleted
         },
 
         canArchive() {
             return this.hasProduction &&
-                this.$user.can(this.$privilages.CAN_PRODUCTION) &&
+                this.$user.hasGrant('order.status:archive') &&
                 this.line.status !== AGREEMENT_LINE_STATUS_ARCHIVED &&
                 this.isProductionCompleted
         },
 
         canTrash() {
-            return this.$user.can(this.$privilages.CAN_ORDERS_DELETE);
+            return this.$user.hasGrant('order.status:trash');
+        },
+
+        canRestore() {
+            return this.$user.hasGrant('order.status:restore');
         },
 
         canDelete() {
@@ -209,7 +215,7 @@ export default {
         },
 
         canStartProduction() {
-            return this.hasProduction === false && this.$user.can(this.$privilages.CAN_PRODUCTION)
+            return this.hasProduction === false && this.$user.hasGrant('production.start')
         },
 
         hasProduction() {

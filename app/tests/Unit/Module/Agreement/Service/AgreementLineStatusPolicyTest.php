@@ -123,4 +123,23 @@ class AgreementLineStatusPolicyTest extends TestCase
         $this->assertSame(S::MANUFACTURING, T::START_PRODUCTION->target());
         $this->assertNull(T::RESTORE->target());
     }
+
+    public function testEveryTransitionIsGuardedByItsOwnGrant(): void
+    {
+        $this->assertSame('order.status:warehouse', T::TO_WAREHOUSE->grant());
+        $this->assertSame('order.status:archive', T::TO_ARCHIVE->grant());
+        $this->assertSame('order.status:trash', T::TO_TRASH->grant());
+        $this->assertSame('order.status:restore', T::RESTORE->grant());
+        $this->assertSame('production.start', T::START_PRODUCTION->grant());
+    }
+
+    public function testLegacyStatusIdsMapToTransitions(): void
+    {
+        $this->assertSame(T::TO_WAREHOUSE, T::fromLegacyStatusId(15));
+        $this->assertSame(T::TO_ARCHIVE, T::fromLegacyStatusId(20));
+        $this->assertSame(T::TO_TRASH, T::fromLegacyStatusId(25));
+        $this->assertSame(T::RESTORE, T::fromLegacyStatusId(5));
+        $this->assertSame(T::RESTORE, T::fromLegacyStatusId(10));
+        $this->assertNull(T::fromLegacyStatusId(7));
+    }
 }

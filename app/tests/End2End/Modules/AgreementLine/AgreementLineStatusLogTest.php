@@ -32,6 +32,7 @@ class AgreementLineStatusLogTest extends ApiTestCase
     public function testShouldLogArchivedWhenSettingStatusToArchived(): void
     {
         $this->assertStatusChangeIsLogged(
+            AgreementLine::STATUS_WAREHOUSE,
             AgreementLine::STATUS_ARCHIVED,
             AgreementActivityLogType::AGREEMENT_LINE_ARCHIVED,
             'activity_log.agreement_line.archived',
@@ -41,6 +42,7 @@ class AgreementLineStatusLogTest extends ApiTestCase
     public function testShouldLogSentToWarehouseWhenSettingStatusToWarehouse(): void
     {
         $this->assertStatusChangeIsLogged(
+            AgreementLine::STATUS_ARCHIVED,
             AgreementLine::STATUS_WAREHOUSE,
             AgreementActivityLogType::AGREEMENT_LINE_SENT_TO_WAREHOUSE,
             'activity_log.agreement_line.sent_to_warehouse',
@@ -50,6 +52,7 @@ class AgreementLineStatusLogTest extends ApiTestCase
     public function testShouldLogRestoredWhenSettingStatusToWaiting(): void
     {
         $this->assertStatusChangeIsLogged(
+            AgreementLine::STATUS_DELETED,
             AgreementLine::STATUS_WAITING,
             AgreementActivityLogType::AGREEMENT_LINE_RESTORED,
             'activity_log.agreement_line.restored',
@@ -166,15 +169,20 @@ class AgreementLineStatusLogTest extends ApiTestCase
     }
 
     private function assertStatusChangeIsLogged(
+        int $fromStatus,
         int $statusId,
         AgreementActivityLogType $expectedType,
         string $expectedContent,
     ): void {
         // Given
-        $user = $this->createUser([], [], [], ['ROLE_PRODUCTION']);
+        $user = $this->createUser([], [], [
+            'order.status:warehouse',
+            'order.status:archive',
+            'order.status:restore',
+        ]);
         $client = $this->login($user);
 
-        $line = $this->chainFactory->make();
+        $line = $this->chainFactory->make([], ['status' => $fromStatus]);
         $lineId = $line->getId();
         $agreementId = $line->getAgreement()->getId();
         $this->getManager()->clear();

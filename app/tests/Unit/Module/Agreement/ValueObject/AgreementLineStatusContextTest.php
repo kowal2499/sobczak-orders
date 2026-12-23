@@ -46,6 +46,13 @@ class AgreementLineStatusContextTest extends TestCase
         $this->assertNull($ctx->status);
     }
 
+    public function testUnknownStoredValueIsTreatedAsNoStatus(): void
+    {
+        $ctx = AgreementLineStatusContext::fromEntity((new AgreementLine())->setStatus(0));
+
+        $this->assertNull($ctx->status);
+    }
+
     public function testReadModelWithOnlyGhostProductionsHasNoRealProduction(): void
     {
         $model = new AgreementLineRM(1);

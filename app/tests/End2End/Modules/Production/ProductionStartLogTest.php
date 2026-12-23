@@ -32,7 +32,7 @@ class ProductionStartLogTest extends ApiTestCase
     public function testShouldLogProductionStartedWhenStartingProduction(): void
     {
         // Given
-        $user = $this->createUser([], [], [], ['ROLE_PRODUCTION']);
+        $user = $this->createUser([], [], ['production.start'], ['ROLE_PRODUCTION']);
         $client = $this->login($user);
 
         $line = $this->chainFactory->make([], ['status' => AgreementLine::STATUS_WAITING]);

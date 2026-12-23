@@ -2,7 +2,7 @@
 
 namespace App\Module\Agreement\ActivityLog;
 
-use App\Entity\AgreementLine;
+use App\Module\Agreement\ValueObject\StatusTransition;
 
 enum AgreementActivityLogType: string
 {
@@ -18,14 +18,14 @@ enum AgreementActivityLogType: string
     case AGREEMENT_LINE_PRODUCTION_DATE_START_CHANGED = 'agreement_line.production_date_start_changed';
     case AGREEMENT_LINE_PRODUCTION_DATE_END_CHANGED = 'agreement_line.production_date_end_changed';
 
-    public static function forStatus(?int $status): ?self
+    public static function forTransition(StatusTransition $transition): self
     {
-        return match ($status) {
-            AgreementLine::STATUS_ARCHIVED  => self::AGREEMENT_LINE_ARCHIVED,
-            AgreementLine::STATUS_WAREHOUSE => self::AGREEMENT_LINE_SENT_TO_WAREHOUSE,
-            AgreementLine::STATUS_WAITING   => self::AGREEMENT_LINE_RESTORED,
-            AgreementLine::STATUS_DELETED   => self::AGREEMENT_LINE_DELETED,
-            default                         => null,
+        return match ($transition) {
+            StatusTransition::TO_WAREHOUSE => self::AGREEMENT_LINE_SENT_TO_WAREHOUSE,
+            StatusTransition::TO_ARCHIVE => self::AGREEMENT_LINE_ARCHIVED,
+            StatusTransition::TO_TRASH => self::AGREEMENT_LINE_DELETED,
+            StatusTransition::RESTORE => self::AGREEMENT_LINE_RESTORED,
+            StatusTransition::START_PRODUCTION => self::AGREEMENT_LINE_PRODUCTION_STARTED,
         };
     }
 }

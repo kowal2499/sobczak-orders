@@ -38,7 +38,7 @@ class ProductionStartRefreshesReadModelTest extends ApiTestCase
     {
         // Given - a waiting line whose productions are all ghosts (status AWAITS),
         // mirroring an order that has only pending/ghost production tasks.
-        $user = $this->createUser([], [], [], ['ROLE_PRODUCTION']);
+        $user = $this->createUser([], [], ['production.start'], ['ROLE_PRODUCTION']);
         $client = $this->login($user);
         // Keep the same kernel (and DB transaction / session) across the multiple
         // requests this test issues.

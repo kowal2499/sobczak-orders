@@ -8,6 +8,7 @@ use App\Module\Authorization\Entity\AuthUserGrantValue;
 use App\Module\Authorization\Repository\AuthGrantRepository;
 use App\Module\Authorization\Repository\AuthUserGrantValueRepository;
 use App\Module\Authorization\Repository\Interface\AuthRoleGrantValueRepositoryInterface;
+use App\Module\Authorization\Service\AuthCacheService;
 use App\Module\Authorization\ValueObject\GrantOption;
 use App\Module\Authorization\ValueObject\GrantOptionsCollection;
 use App\Module\Authorization\ValueObject\GrantType;
@@ -31,6 +32,7 @@ class RegisterModules extends Command
         private readonly AuthRoleGrantValueRepositoryInterface $authRoleGrantValueRepository,
         private readonly AuthUserGrantValueRepository $authUserGrantValueRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly AuthCacheService $authCacheService,
     ) {
         parent::__construct();
     }
@@ -102,6 +104,9 @@ class RegisterModules extends Command
         }
 
         $this->entityManager->flush();
+        // var/cache survives deploys and grants are cached for an hour; a grant handed out by a
+        // migration that runs just before this command would otherwise stay invisible
+        $this->authCacheService->invalidateAll();
         $io->progressFinish();
 
         $io->success('Zakończono rejestrację modułów');
