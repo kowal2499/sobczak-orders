@@ -52,10 +52,21 @@ describe('panelStatusActions', () => {
         expect(actions.map(a => a.transition)).toEqual([TRANSITION_RESTORE])
     })
 
-    it('leaves production start out, it has its own form', () => {
+    it('offers production start first, as a form instead of a confirmation', () => {
         const waiting = { status: 5, availableStatusTransitions: [TRANSITION_START_PRODUCTION, TRANSITION_TO_TRASH] }
 
         const actions = panelStatusActions(user(ALL_GRANTS), waiting, { dirty: false })
+
+        expect(actions.map(a => a.transition)).toEqual([TRANSITION_START_PRODUCTION, TRANSITION_TO_TRASH])
+        expect(actions[0].opensForm).toBe(true)
+        expect(actions[0].labelKey).toBe('startProduction')
+        expect(actions[1].opensForm).toBe(false)
+    })
+
+    it('hides production start without its grant', () => {
+        const waiting = { status: 5, availableStatusTransitions: [TRANSITION_START_PRODUCTION, TRANSITION_TO_TRASH] }
+
+        const actions = panelStatusActions(user(['order.status:trash']), waiting, { dirty: false })
 
         expect(actions.map(a => a.transition)).toEqual([TRANSITION_TO_TRASH])
     })

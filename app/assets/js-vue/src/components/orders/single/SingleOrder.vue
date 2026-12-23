@@ -15,6 +15,13 @@
                         :display-number="displayNumber"
                         :dirty="isDirty"
                         @status-changed="onStatusChanged"
+                        @start-production="startProductionOpen = true"
+                    />
+                    <StartProductionAction
+                        v-if="startProductionOpen"
+                        v-model="startProductionOpen"
+                        :agreement-line="startProductionLine"
+                        @lineChanged="onProductionStarted"
                     />
                     <details-widget
                         v-model="orderData"
@@ -98,13 +105,14 @@
     import ActivityLogList from '@/modules/agreement/components/ActivityLogList.vue'
     import { fetchActivityLogsForAgreementLine } from '@/modules/agreement/repository/activityLogRepository'
     import LineStatusActions from '@/modules/agreement/components/LineStatusActions.vue'
+    import StartProductionAction from '@/modules/production/components/StartProductionAction.vue'
     import { orderDisplayNumber } from '@/helpers'
 
     export default {
         name: "SingleOrder",
         components: {
             CollapsibleCard, ProductionWidget, DetailsWidget, ProductWidget, AttachmentsWidget, AgreementWidget,
-            Sidebar, FactorsView, TasksView, ActivityLogList, LineStatusActions,
+            Sidebar, FactorsView, TasksView, ActivityLogList, LineStatusActions, StartProductionAction,
         },
         props: ['lineId', 'taskStatuses', 'activeDepartment'],
 
@@ -126,6 +134,7 @@
                     tasks: [],
                 },
                 savedSnapshot: null,
+                startProductionOpen: false,
             }
         },
 
@@ -234,6 +243,11 @@
                 this.$emit('changed');
             },
 
+            async onProductionStarted() {
+                this.$refs.statusActions?.reload();
+                await this.onStatusChanged();
+            },
+
             revert() {
                 if (this.savedSnapshot) {
                     this.orderData = _.cloneDeep(this.savedSnapshot);
@@ -301,6 +315,12 @@
             },
             canAddNewTask() {
                 return this.orderData && false === this.orderData.productions.tasks.some(task => task.id === null)
+            },
+            startProductionLine() {
+                return {
+                    ...this.orderData,
+                    productions: this.orderData.productions.tasks.filter(task => task.departmentSlug !== 'custom_task'),
+                };
             },
             displayNumber() {
                 return orderDisplayNumber(this.orderData.Agreement?.orderNumber, this.orderData.internalNumber);

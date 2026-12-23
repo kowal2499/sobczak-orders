@@ -273,7 +273,10 @@ listami, gdzie dziś decyduje tylko grant.
    logika akcji (widoczność, kolejność, blokada przy `dirty`, komunikat błędu) siedzi w
    `modules/agreement/panelStatusActions.js` i to ją pokrywa test; komponent tylko ją wywołuje.
    Lista radiowa statusów zniknęła z `DetailsWidget` już w tym kroku, reszta z 5.4 zostaje na krok 6.
-5. Start produkcji z panelu (5.3).
+5. Start produkcji z panelu (5.3). **Zrobione.** `panelStatusActions()` zwraca start jako pierwszą
+   akcję z `opensForm: true`; `LineStatusActions` emituje wtedy `start-production`, a `SingleOrder`
+   otwiera `StartProductionAction` (zagnieżdżona szuflada, zadania bez `custom_task`). Po starcie
+   panel przeładowuje linię i status jak w 5.2.
 6. Sprzątanie z 5.4.
 
 Każdy krok to osobny commit.

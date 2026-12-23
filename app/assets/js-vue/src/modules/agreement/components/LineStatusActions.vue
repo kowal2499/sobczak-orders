@@ -71,7 +71,14 @@ export default {
         },
 
         async apply(action) {
-            if (action.disabled || !(await this.confirm(action))) {
+            if (action.disabled) {
+                return
+            }
+            if (action.opensForm) {
+                this.$emit('start-production')
+                return
+            }
+            if (!(await this.confirm(action))) {
                 return
             }
 

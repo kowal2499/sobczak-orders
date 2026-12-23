@@ -1,13 +1,21 @@
 import {
     canApplyTransition,
     TRANSITION_RESTORE,
+    TRANSITION_START_PRODUCTION,
     TRANSITION_TO_ARCHIVE,
     TRANSITION_TO_TRASH,
     TRANSITION_TO_WAREHOUSE,
 } from './statusTransitions'
 
-// Production start is not here: it opens its own form instead of a confirmation.
+// Production start opens its own form (schedule) instead of a confirmation.
 const ACTIONS = [
+    {
+        transition: TRANSITION_START_PRODUCTION,
+        labelKey: 'startProduction',
+        icon: 'fa fa-play',
+        variant: 'primary',
+        opensForm: true,
+    },
     {
         transition: TRANSITION_TO_WAREHOUSE,
         labelKey: 'setWarehouseStatus',
@@ -45,7 +53,7 @@ export function panelStatusActions(user, statusInfo, { dirty }) {
 
     return ACTIONS
         .filter(action => canApplyTransition(user, statusInfo, action.transition))
-        .map(action => ({ ...action, disabled: Boolean(dirty) }))
+        .map(action => ({ opensForm: false, ...action, disabled: Boolean(dirty) }))
 }
 
 export function statusChangeError(error, fallback) {
