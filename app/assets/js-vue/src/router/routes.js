@@ -80,7 +80,7 @@ export default [
         path: '/agreement/line/:id(\\d+)',
         name: 'agreement-line',
         component: () => import('@/components/orders/single/SingleOrder.vue'),
-        props: route => ({ lineId: Number(route.params.id), taskStatuses: statusNames() }),
+        props: route => ({ lineId: Number(route.params.id) }),
         meta: { title: 'app.title.agreementLine' },
     },
     {

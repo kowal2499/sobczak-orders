@@ -24,7 +24,6 @@
                     ref="singleOrder"
                     :key="lineId"
                     :line-id="lineId"
-                    :task-statuses="taskStatuses"
                     :active-department="activeDepartment"
                     @saved="onSaved"
                     @changed="$emit('changed')"
@@ -40,7 +39,6 @@
 <script>
 import Sidebar from '@/components/base/Sidebar.vue'
 import SingleOrder from '@/components/orders/single/SingleOrder'
-import { agreementStatusesMap } from '@/helpers'
 
 export default {
     name: 'OrderPanelDrawer',
@@ -71,11 +69,6 @@ export default {
     computed: {
         canEdit() {
             return this.$user.can(this.$privilages.CAN_PRODUCTION)
-        },
-        taskStatuses() {
-            return Object.fromEntries(
-                Object.entries(agreementStatusesMap).map(([code, s]) => [code, s.name])
-            )
         }
     },
 

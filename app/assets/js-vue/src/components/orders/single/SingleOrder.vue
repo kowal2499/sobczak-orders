@@ -23,11 +23,7 @@
                         :agreement-line="startProductionLine"
                         @lineChanged="onProductionStarted"
                     />
-                    <details-widget
-                        v-model="orderData"
-                        :taskStatuses="taskStatuses"
-                        :hasGhost="hasGhost"
-                    ></details-widget>
+                    <details-widget v-model="orderData"></details-widget>
                 </collapsible-card>
 
                 <collapsible-card title="Zadania" :locked="locked" v-if="$user.can('task.orphans:read')">
@@ -114,7 +110,7 @@
             CollapsibleCard, ProductionWidget, DetailsWidget, ProductWidget, AttachmentsWidget, AgreementWidget,
             Sidebar, FactorsView, TasksView, ActivityLogList, LineStatusActions, StartProductionAction,
         },
-        props: ['lineId', 'taskStatuses', 'activeDepartment'],
+        props: ['lineId', 'activeDepartment'],
 
         data() {
             return {
@@ -149,7 +145,6 @@
                     }
 
                     const { data } = await ordersApi.updateOrder(this.lineId, {
-                        status: this.orderData.status,
                         confirmedDate: this.orderData.confirmedDate,
                         description: this.orderData.description,
                         factor: this.orderData.factor,
@@ -327,9 +322,6 @@
             },
             canManageFactors() {
                 return this.$user.can('production.factor_adjustment');
-            },
-            hasGhost() {
-                return this.orderData.productions.tasks.some(task => task.isGhost)
             }
         }
     }

@@ -30,26 +30,11 @@
         name: "DetailsWidget",
         props: {
             value: Object,
-            taskStatuses: Object,
-            hasGhost: {
-                type: Boolean,
-                default: false
-            }
         },
 
         components: { DatePicker },
 
         computed: {
-            status: {
-                get() {
-                    return parseInt(this.value.status);
-                },
-
-                set(newVal) {
-                    this.emitter({status: parseInt(newVal)})
-                }
-            },
-
             description: {
                 get() {
                     return this.value.description;
@@ -78,9 +63,6 @@
                     ...val
                 })
             }
-            // Status is read-only in this panel. It is changed only via dedicated flows:
-            // archive/warehouse/restore/delete from the order list, and "start production".
-            // The update endpoint (/agreement_line/update) ignores any incoming status change.
         }
     }
 </script>

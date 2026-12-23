@@ -277,6 +277,9 @@ listami, gdzie dziś decyduje tylko grant.
    akcję z `opensForm: true`; `LineStatusActions` emituje wtedy `start-production`, a `SingleOrder`
    otwiera `StartProductionAction` (zagnieżdżona szuflada, zadania bez `custom_task`). Po starcie
    panel przeładowuje linię i status jak w 5.2.
-6. Sprzątanie z 5.4.
+6. Sprzątanie z 5.4. **Zrobione.** `status` zniknął z ładunku `SingleOrder.save()`; w `orderData`
+   zostaje, bo czyta go `StartProductionContext`. Z `DetailsWidget` usunięte `status`, nieaktualny
+   komentarz i propsy `taskStatuses`/`hasGhost`; `taskStatuses` zniknęło też z `SingleOrder`,
+   `OrderPanelDrawer` i trasy `agreement-line`.
 
 Każdy krok to osobny commit.
