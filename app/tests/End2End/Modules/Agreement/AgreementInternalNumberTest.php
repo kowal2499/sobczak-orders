@@ -192,8 +192,7 @@ class AgreementInternalNumberTest extends ApiTestCase
             ->setFactor(1.0)
             ->setInternalNumber('a')
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($line01);
 
         $this->getManager()->persist($line01);
@@ -254,8 +253,7 @@ class AgreementInternalNumberTest extends ApiTestCase
             ->setFactor(1.0)
             ->setInternalNumber('one')
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($line01);
 
         $line02 = new AgreementLine();
@@ -264,8 +262,7 @@ class AgreementInternalNumberTest extends ApiTestCase
             ->setFactor(1.0)
             ->setInternalNumber('two')
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($line02);
 
         $this->getManager()->persist($line01);

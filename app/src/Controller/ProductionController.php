@@ -6,10 +6,13 @@ use App\Entity\Definitions\TaskTypes;
 use App\Module\Agreement\ActivityLog\AgreementActivityLogType;
 use App\Module\Agreement\Command\LogAgreementLineActivityCommand;
 use App\Module\Agreement\Command\UpdateAgreementLineRM;
+use App\Module\Agreement\Exception\StatusTransitionNotAllowedException;
+use App\Module\Agreement\Service\AgreementLineStatusPolicy;
+use App\Module\Agreement\ValueObject\AgreementLineStatusContext;
+use App\Module\Agreement\ValueObject\StatusTransition;
 use App\Module\Production\ValueObject\DepartmentEnum;
 use App\Entity\StatusLog;
 use App\Exceptions\Production\ProductionAlreadyExistsException;
-use App\Message\AgreementLine\UpdateProductionCompletionDate;
 use App\Message\AgreementLine\UpdateProductionStartDate;
 use App\Message\Task\UpdateStatusCommand;
 use App\System\CommandBus;
@@ -34,31 +37,43 @@ use App\Entity\AgreementLine;
 use Doctrine\ORM\EntityManagerInterface;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ProductionController extends BaseController
 {
 
     /**
-     * @IsGranted("ROLE_PRODUCTION")
-     * @param AgreementLine $agreementLine
-     * @param EntityManagerInterface $em
-     * @param MessageBusInterface $messageBus
-     * @param Request $request
-     * @param CommandBus $commandBus
-     * @return JsonResponse
      * @throws ProductionAlreadyExistsException
      */
     #[Route(path: '/production/start/{agreementLine}', methods: ['POST'])]
+    #[IsGranted('production.start')]
     #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
     public function startProduction(
         AgreementLine $agreementLine,
-//        ProductionTaskDatesResolver $datesResolver,
         EntityManagerInterface $em,
         MessageBusInterface $messageBus,
         Request $request,
         CommandBus $commandBus,
+        AgreementLineStatusPolicy $statusPolicy,
+        TranslatorInterface $translator,
     ): JsonResponse
     {
+        try {
+            $statusPolicy->assertAllowed(
+                AgreementLineStatusContext::fromEntity($agreementLine),
+                StatusTransition::START_PRODUCTION,
+            );
+        } catch (StatusTransitionNotAllowedException) {
+            return $this->json(
+                ['error' => $translator->trans(
+                    'Nie można zlecić produkcji zamówienia w tym statusie.',
+                    [],
+                    'agreements',
+                )],
+                Response::HTTP_UNPROCESSABLE_ENTITY,
+            );
+        }
+
         $params = $request->request->all();
         $schedule = [];
 
@@ -150,13 +165,13 @@ class ProductionController extends BaseController
     }
 
     /**
-     * @isGranted("ROLE_PRODUCTION")
      * @param Request $request
      * @param MessageBusInterface $messageBus
      * @param ProductionRepository $taskRepository
      * @return JsonResponse
      */
     #[Route(path: '/production/update_status', name: 'production_status_update', methods: ['POST'], options: ['expose' => true])]
+    #[IsGranted('ROLE_PRODUCTION')]
     public function updateStatus(
         Request $request,
         MessageBusInterface $messageBus,
@@ -182,36 +197,6 @@ class ProductionController extends BaseController
         return $this->json($taskRepository->find($productionId), Response::HTTP_OK, [], [
             ObjectNormalizer::GROUPS => ['_linePanel']
         ]);
-    }
-
-    /**
-     * @isGranted("ROLE_PRODUCTION")
-     * @param AgreementLine $agreementLine
-     * @return JsonResponse
-     */
-    #[Route(path: '/production/delete/{agreementLine}', name: 'production_delete', options: ['expose' => true], methods: ['POST'])]
-    #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
-    public function delete(
-        AgreementLine $agreementLine,
-        EntityManagerInterface $em,
-        MessageBusInterface $messageBus
-    ): JsonResponse
-    {
-        // todo:
-        // most probably not used any more
-
-        // zaktualizuj status
-        $agreementLine->setStatus(AgreementLine::STATUS_WAITING);
-
-        foreach ($agreementLine->getProductions() as $production) {
-            $em->remove($production);
-        }
-        $em->flush();
-
-        $messageBus->dispatch(new UpdateProductionStartDate($agreementLine->getId()));
-        $messageBus->dispatch(new UpdateProductionCompletionDate($agreementLine->getId()));
-
-        return $this->json([]);
     }
 
     /**

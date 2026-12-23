@@ -25,7 +25,7 @@
                     @sortChanged="updateSort"
                 >
                     <template #actions="{ item }">
-                        <line-actions :line="item" @lineChanged="fetchData" />
+                        <line-actions :line="item" @lineChanged="refreshLine(item.id)" />
                     </template>
                 </ListingTable>
             </BaseListing>
@@ -46,6 +46,7 @@
     import qs from 'qs';
     import moment from 'moment';
     import { currentPanelQuery } from '@/modules/agreement/orderPanel';
+    import { applyRefreshedRow } from '@/modules/agreement/listRowRefresh';
     import Filters from './Filters';
     import api from '../../../api/neworder';
     import LineActions from '../../common/LineActions';
@@ -114,11 +115,11 @@
         },
 
         mounted() {
-            EventBus.$on('agreementLineSaved', this.fetchData);
+            EventBus.$on('agreementLineSaved', this.refreshLine);
         },
 
         beforeDestroy() {
-            EventBus.$off('agreementLineSaved', this.fetchData);
+            EventBus.$off('agreementLineSaved', this.refreshLine);
         },
 
         created() {
@@ -289,21 +290,27 @@
                 return criteria;
             },
 
-            fetchData() {
-                this.loading = true;
-
+            searchPayload() {
                 const payload = this.listing.supportedCriteria.reduce((acc, criterion) => {
                     acc[criterion.apiKey] = criterion.resolveValue(this.criteria[criterion.id]);
                     return acc;
                 }, {});
 
-                payload.page = this.args.meta.page;
                 payload.sort = this.args.meta.sort;
 
                 // status jest zakresem strony (/orders/{status}), nie filtrem - nie należy do widoku
                 if (parseInt(this.status) > 0) {
                     payload.status = this.status;
                 }
+
+                return payload;
+            },
+
+            fetchData() {
+                this.loading = true;
+
+                const payload = this.searchPayload();
+                payload.page = this.args.meta.page;
 
                 api.fetchAgreementsFromReadModel(payload)
                     .then(({data}) => {
@@ -316,6 +323,25 @@
                     .finally(() => {
                         this.loading = false;
                     });
+            },
+
+            refreshLine(lineId) {
+                lineId = Number(lineId);
+                if (!(lineId > 0)) {
+                    return this.fetchData();
+                }
+
+                const payload = { ...this.searchPayload(), agreementLineId: lineId };
+
+                return api.fetchAgreementsFromReadModel(payload)
+                    .then(({data}) => {
+                        const result = applyRefreshedRow(this.agreementLines, lineId, data.data || [], row => row.id);
+                        this.agreementLines = result.rows;
+                        if (result.removed) {
+                            this.args.meta.totalCount = Math.max(0, this.args.meta.totalCount - 1);
+                        }
+                    })
+                    .catch(() => this.fetchData());
             },
 
             updateSort(event) {

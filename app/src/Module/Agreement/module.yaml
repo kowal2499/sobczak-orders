@@ -16,3 +16,16 @@ app_module:
             optionSlug: create
           - label: Edycja
             optionSlug: update
+      - name: Zmiana statusu zamówienia
+        description: Przenoszenie zamówienia do magazynu, archiwum i kosza oraz przywracanie z kosza
+        slug: order.status
+        type: select
+        options:
+          - label: Magazyn
+            optionSlug: warehouse
+          - label: Archiwum
+            optionSlug: archive
+          - label: Kosz
+            optionSlug: trash
+          - label: Przywracanie z kosza
+            optionSlug: restore

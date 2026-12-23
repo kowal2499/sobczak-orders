@@ -39,7 +39,6 @@ class ScheduleControllerTest extends BaseScheduleReportsTestCase
             AgreementLine::STATUS_MANUFACTURING,
             0.5,
             false,
-            false,
             true
         );
         $this->createAgreementLineRM(
@@ -48,7 +47,6 @@ class ScheduleControllerTest extends BaseScheduleReportsTestCase
             new \DateTime('2026-02-05'),
             AgreementLine::STATUS_WAREHOUSE,
             0.7,
-            false,
             false,
             true
         );
@@ -151,7 +149,6 @@ class ScheduleControllerTest extends BaseScheduleReportsTestCase
             new \DateTime($confirmedDate),
             AgreementLine::STATUS_MANUFACTURING,
             $factor,
-            false,
             false,
             true
         );

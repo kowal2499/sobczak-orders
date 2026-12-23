@@ -219,7 +219,6 @@ class ScheduleOrderResourcesControllerTest extends BaseScheduleReportsTestCase
         $rm->setConfirmedDate($confirmedDate);
         $rm->setStatus(AgreementLine::STATUS_MANUFACTURING);
         $rm->setIsDeleted(false);
-        $rm->setIsArchived(false);
         $rm->setHasProduction($hasProduction);
         $rm->setOrderNumber($orderNumber);
         $rm->setQ($faker->text(30));

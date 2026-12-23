@@ -244,6 +244,7 @@ export default defineComponent({
 </template>
 
 <style lang="scss">
+@use "sass:map";
 @import "~bootstrap/scss/functions";
 @import "~bootstrap/scss/variables";
 @import "~bootstrap/scss/mixins/_breakpoints";
@@ -252,7 +253,7 @@ export default defineComponent({
     $sizes: (25, 50, 75, 80, 100);
     $breakpoints: (md, lg, xl, xxl);
     // Bootstrap 4 nie ma progu xxl; 50% szerokości poniżej 1400px jest za wąskie na listy kart
-    $sidebar-breakpoints: map-merge($grid-breakpoints, (xxl: 1400px));
+    $sidebar-breakpoints: map.merge($grid-breakpoints, (xxl: 1400px));
 
     background-color: var(--colorCanvas);
     color: var(--colorInk);

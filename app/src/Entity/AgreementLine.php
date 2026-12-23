@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Module\Agreement\ValueObject\AgreementLineStatus;
 use App\Module\Production\Entity\Factor;
 use App\Module\Production\Entity\FactorSource;
 use App\Module\Tag\Entity\TagAssignment;
@@ -15,11 +16,11 @@ use Symfony\Component\Serializer\Annotation\Groups;
 #[ORM\Table(name: 'agreement_line')]
 class AgreementLine
 {
-    const STATUS_WAITING = 5;
-    const STATUS_MANUFACTURING = 10;
-    const STATUS_WAREHOUSE = 15;
-    const STATUS_ARCHIVED = 20;
-    const STATUS_DELETED = 25;
+    const STATUS_WAITING = AgreementLineStatus::WAITING->value;
+    const STATUS_MANUFACTURING = AgreementLineStatus::MANUFACTURING->value;
+    const STATUS_WAREHOUSE = AgreementLineStatus::WAREHOUSE->value;
+    const STATUS_ARCHIVED = AgreementLineStatus::ARCHIVED->value;
+    const STATUS_DELETED = AgreementLineStatus::DELETED->value;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -48,9 +49,6 @@ class AgreementLine
     #[ORM\OneToMany(mappedBy: 'agreementLine', targetEntity: Factor::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[Groups(['_main', '_linePanel'])]
     private $factors;
-
-    #[ORM\Column(type: 'boolean')]
-    private bool $archived;
 
     #[ORM\Column(type: 'smallint', nullable: true)]
     #[Groups(['_main', '_linePanel'])]
@@ -193,18 +191,6 @@ class AgreementLine
         return $this;
     }
 
-    public function getArchived(): ?bool
-    {
-        return $this->archived;
-    }
-
-    public function setArchived(bool $archived): self
-    {
-        $this->archived = $archived;
-
-        return $this;
-    }
-
     public function getDeleted(): ?bool
     {
         return $this->deleted;
@@ -243,13 +229,12 @@ class AgreementLine
 
     public static function getStatuses(): array
     {
-        return [
-            self::STATUS_WAITING => 'Oczekujące',
-            self::STATUS_MANUFACTURING => 'W realizacji',
-            self::STATUS_WAREHOUSE => 'Magazyn',
-            self::STATUS_ARCHIVED => 'Archiwum',
-            self::STATUS_DELETED => 'Kosz'
-        ];
+        $statuses = [];
+        foreach (AgreementLineStatus::cases() as $status) {
+            $statuses[$status->value] = $status->label();
+        }
+
+        return $statuses;
     }
 
     public function getStatus(): ?int

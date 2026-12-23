@@ -16,3 +16,6 @@ Magazyn: Warehouse
 Archiwum: Archived
 Kosz: Trash
 'Nie można zmieniać statusów zadań w trybie prognozy. Najpierw zleć produkcję.': 'Cannot change task statuses in forecast mode. Start production first.'
+'Nieznana zmiana statusu.': 'Unknown status change.'
+'Ta zmiana statusu nie jest dozwolona dla tego zamówienia.': 'This status change is not allowed for this order.'
+'Nie można zlecić produkcji zamówienia w tym statusie.': 'Production cannot be started for an order in this status.'

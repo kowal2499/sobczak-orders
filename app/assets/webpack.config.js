@@ -1,6 +1,5 @@
 const Encore = require('@symfony/webpack-encore');
 const path = require('path');
-const Dotenv = require('dotenv-webpack');
 
 // Manually configure the runtime environment if not already configured yet by the "encore" command.
 // It's useful when you use tools that rely on webpack.config.js file.
@@ -37,15 +36,20 @@ Encore
     // Also in dev: lazy-loaded chunks keep their names across builds, so without a content hash the
     // browser mixes cached and fresh chunks ("Cannot find module") after a rebuild.
     .enableVersioning()
-    .enableSassLoader()
+    // Bootstrap 4 is frozen on @import and the old Sass functions; quietDeps mutes it, and @import is
+    // silenced because our own sheets can only move to @use together with a Bootstrap upgrade.
+    // The legacy JS API stays: sass-loader 13 resolves `~` and webpack aliases only through it.
+    .enableSassLoader((options) => {
+        options.sassOptions = {
+            quietDeps: true,
+            silenceDeprecations: ['import', 'legacy-js-api'],
+        };
+    })
     .enableVueLoader()
     .addAliases({
         '@': path.resolve(__dirname, 'js-vue/src'),
         'css': path.resolve(__dirname, 'css')}
     )
-    .addPlugin(new Dotenv({
-        path: path.resolve(__dirname, '.env')
-    }))
 ;
 
 module.exports = Encore.getWebpackConfig();

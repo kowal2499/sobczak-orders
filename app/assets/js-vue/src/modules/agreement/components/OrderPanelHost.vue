@@ -7,6 +7,7 @@
         :line-id="shown.lineId"
         :active-department="shown.department"
         @saved="saved = true"
+        @changed="saved = true"
         @closed="onClosed"
     />
 </template>

@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\AgreementLine;
+use App\Entity\Production;
 use App\Entity\User;
 use App\Form\AgreementLineType;
 use App\Message\Task\UpdateStatusCommand;
@@ -32,14 +33,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class AgreementLineController extends BaseController
 {
     /**
-     * @IsGranted("ROLE_PRODUCTION_VIEW")
-     *
      * @param Request $request
      * @param AgreementLineRepository $repository
      * @param PaginatorInterface $paginator
      * @return JsonResponse
      */
     #[Route(path: '/api/agreement-line/fetch', options: ['expose' => true], methods: ['POST'])]
+    #[IsGranted('ROLE_PRODUCTION_VIEW')]
     public function fetch(Request $request, AgreementLineRepository $repository, PaginatorInterface $paginator): JsonResponse
     {
         $search = $request->request->all();
@@ -71,14 +71,13 @@ class AgreementLineController extends BaseController
     }
 
     /**
-     * @IsGranted("ROLE_PRODUCTION_VIEW")
-     *
      * @param int $id
      * @param Request $request
      * @param AgreementLineRepository $repository
      * @return JsonResponse
      */
     #[Route(path: '/api/agreement-line/fetch-single/{id}', methods: ['GET'])]
+    #[IsGranted('ROLE_PRODUCTION_VIEW')]
     public function fetchSingle(int $id, AgreementLineRepository $repository): JsonResponse
     {
         $result = $repository->getAllFiltered([
@@ -100,8 +99,6 @@ class AgreementLineController extends BaseController
     }
 
     /**
-     * @IsGranted("ROLE_PRODUCTION")
-     *
      * @param Request $request
      * @param AgreementLine $agreementLine
      * @param EntityManagerInterface $em
@@ -111,6 +108,7 @@ class AgreementLineController extends BaseController
      * @return JsonResponse
      */
     #[Route(path: '/agreement_line/update/{id}', name: 'agreement_line_update', options: ['expose' => true], methods: ['PUT'])]
+    #[IsGranted('ROLE_PRODUCTION')]
     #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
     public function update(
         Request $request,
@@ -123,7 +121,6 @@ class AgreementLineController extends BaseController
         CommandBus $commandBus,
     ): JsonResponse
     {
-        $oldStatus = $agreementLine->getStatus();
         $oldProductionDates = $this->snapshotProductionDates($agreementLine);
         $form = $this->createForm(AgreementLineType::class, $agreementLine);
 
@@ -135,34 +132,31 @@ class AgreementLineController extends BaseController
             /** @var AgreementLine $agreementLine */
             $agreementLine = $form->getData();
 
-            $agreementLine->setStatus($oldStatus);
+            $payload = json_decode($request->getContent(), true) ?? [];
+            $records = $this->currentProductionRecords($agreementLine, $payload['productions'] ?? []);
+
+            foreach ($records as [$production, $record]) {
+                $statusChanged = isset($record['status'])
+                    && (string) $record['status'] !== $production->getStatus();
+                if ($production->isGhost() && $statusChanged) {
+                    throw new \LogicException($translator->trans(
+                        'Nie można zmieniać statusów zadań w trybie prognozy. Najpierw zleć produkcję.',
+                        [],
+                        'agreements',
+                    ));
+                }
+                $this->applyProductionRecord($production, $record);
+            }
 
             $em->persist($agreementLine);
             $em->flush();
 
             $this->logProductionDateChanges($agreementLine, $oldProductionDates, $commandBus);
 
-            $payload = json_decode($request->getContent(), true) ?? [];
-            $productions = $payload['productions'] ?? [];
-
-            $productionsBySlug = [];
-            foreach ($agreementLine->getProductions() as $prod) {
-                $productionsBySlug[$prod->getDepartmentSlug()] = $prod;
-            }
-
-            foreach ($productions as $record) {
-                $production = $productionsBySlug[$record['departmentSlug']] ?? null;
-                if ($production !== null && $production->isGhost() && isset($record['status']) && (string) $record['status'] !== $production->getStatus()) {
-                    throw new \LogicException($translator->trans('Nie można zmieniać statusów zadań w trybie prognozy. Najpierw zleć produkcję.', [], 'agreements'));
-                }
-            }
-
-            foreach ($productions as $record) {
-                $production = $productionsBySlug[$record['departmentSlug']] ?? null;
-                if ($production === null) {
+            foreach ($records as [$production, $record]) {
+                if (!isset($record['status'])) {
                     continue;
                 }
-
                 $messageBus->dispatch(new UpdateStatusCommand(
                     $production->getId(),
                     $record['status']
@@ -187,6 +181,68 @@ class AgreementLineController extends BaseController
             ObjectNormalizer::GROUPS => ['_linePanel'],
             DateTimeNormalizer::FORMAT_KEY => 'Y-m-d H:i:s',
         ]);
+    }
+
+    /**
+     * The panel sends the productions it loaded, which may predate a production start made
+     * elsewhere. Records are matched by department and never add or remove productions; one whose
+     * forecast flag no longer matches the database is stale and skipped.
+     *
+     * @param array<int, array<string, mixed>> $records
+     * @return array<int, array{0: Production, 1: array<string, mixed>}>
+     */
+    private function currentProductionRecords(AgreementLine $agreementLine, array $records): array
+    {
+        $productionsBySlug = [];
+        foreach ($agreementLine->getProductions() as $production) {
+            $productionsBySlug[$production->getDepartmentSlug()] = $production;
+        }
+
+        $current = [];
+        foreach ($records as $record) {
+            $production = $productionsBySlug[$record['departmentSlug'] ?? null] ?? null;
+            if ($production === null) {
+                continue;
+            }
+            if (isset($record['isGhost']) && (bool) $record['isGhost'] !== $production->isGhost()) {
+                continue;
+            }
+            $current[] = [$production, $record];
+        }
+
+        return $current;
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function applyProductionRecord(Production $production, array $record): void
+    {
+        if (array_key_exists('dateStart', $record)) {
+            $production->setDateStart($this->parseProductionDate($record['dateStart']));
+        }
+        if (array_key_exists('dateEnd', $record)) {
+            $production->setDateEnd($this->parseProductionDate($record['dateEnd']));
+        }
+        if (array_key_exists('title', $record)) {
+            $production->setTitle($record['title']);
+        }
+        if (array_key_exists('description', $record)) {
+            $production->setDescription($record['description']);
+        }
+    }
+
+    private function parseProductionDate(mixed $value): ?\DateTime
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $date = is_string($value) ? \DateTime::createFromFormat('Y-m-d H:i:s', $value) : false;
+        if ($date === false) {
+            throw new \InvalidArgumentException('Invalid production date: ' . json_encode($value));
+        }
+
+        return $date;
     }
 
     /**
@@ -248,45 +304,13 @@ class AgreementLineController extends BaseController
     }
 
     /**
-     * @isGranted("ROLE_PRODUCTION")
-     *
-     * @param AgreementLine $agreementLine
-     * @param $statusId
-     * @param EntityManagerInterface $em
-     * @param EventBus $eventBus
-     * @return JsonResponse
-     */
-    #[Route(path: '/agreement_line/archive/{id}/{statusId}', name: 'agreement_line_archive', options: ['expose' => true], methods: ['POST'])]
-    #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
-    public function setStatus(
-        AgreementLine $agreementLine,
-        $statusId,
-        EntityManagerInterface $em,
-        EventBus $eventBus,
-        CommandBus $commandBus,
-    ): JsonResponse
-    {
-        $agreementLine->setStatus((int)$statusId);
-        $em->flush();
-        $eventBus->dispatch(new AgreementLineWasUpdatedEvent($agreementLine->getId()));
-
-        $logType = AgreementActivityLogType::forStatus((int) $statusId);
-        if ($logType !== null) {
-            $commandBus->dispatch(new LogAgreementLineActivityCommand($agreementLine->getId(), $logType));
-        }
-
-        return $this->json([]);
-    }
-
-    /**
-     * @isGranted("ROLE_ADMIN")
-     *
      * @param AgreementLine $agreementLine
      * @param EntityManagerInterface $em
      * @param EventBus $eventBus
      * @return JsonResponse
      */
     #[Route(path: '/agreement_line/delete/{agreementLine}', name: 'agreement_line_delete', options: ['expose' => true], methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
     public function delete(
         AgreementLine $agreementLine,

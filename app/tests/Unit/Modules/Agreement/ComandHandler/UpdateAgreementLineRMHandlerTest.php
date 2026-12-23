@@ -109,7 +109,6 @@ class UpdateAgreementLineRMHandlerTest extends TestCase
         $agreementLine->setAgreement($agreement);
         $agreementLine->setProduct($product);
         $agreementLine->setConfirmedDate(new \DateTime());
-        $agreementLine->setArchived(false);
         $agreementLine->setDeleted(false);
         $agreementLine->setStatus(AgreementLine::STATUS_WAITING);
 
@@ -194,7 +193,6 @@ class UpdateAgreementLineRMHandlerTest extends TestCase
         $agreementLine->setAgreement($agreement);
         $agreementLine->setProduct($product);
         $agreementLine->setConfirmedDate(new \DateTime());
-        $agreementLine->setArchived(false);
         $agreementLine->setDeleted(false);
         $agreementLine->setStatus(AgreementLine::STATUS_WAITING);
 

@@ -14,7 +14,14 @@ use App\Tests\End2End\Modules\Reports\Production\BaseProductionReportsTestCase;
  */
 class CustomerOwnershipTest extends BaseProductionReportsTestCase
 {
-    private const GRANTS = ['activity-log.read', 'production.panel', 'order.manage', 'production.factor_adjustment'];
+    private const GRANTS = [
+        'activity-log.read',
+        'production.panel',
+        'order.manage',
+        'production.factor_adjustment',
+        'order.status:archive',
+        'production.start',
+    ];
 
     private Customer $ownCustomer;
     private Customer $foreignCustomer;
@@ -37,6 +44,7 @@ class CustomerOwnershipTest extends BaseProductionReportsTestCase
         yield 'factors' => ['GET', '/production/factor/{line}'];
         yield 'tasks of line' => ['GET', '/tasks/find?agreementLineId={line}'];
         yield 'line activity log' => ['GET', '/agreement-line/{line}/activity-log'];
+        yield 'line status' => ['GET', '/agreement-line/{line}/status'];
         yield 'order activity log' => ['GET', '/agreement/{agreement}/activity-log'];
     }
 
@@ -113,7 +121,7 @@ class CustomerOwnershipTest extends BaseProductionReportsTestCase
     public static function writeEndpoints(): iterable
     {
         yield 'delete order' => ['POST', '/orders/delete/{agreement}', []];
-        yield 'change line status' => ['POST', '/agreement_line/archive/{line}/' . AgreementLine::STATUS_ARCHIVED, []];
+        yield 'change line status' => ['POST', '/agreement-line/{line}/status', ['transition' => 'to_archive']];
         yield 'delete line' => ['POST', '/agreement_line/delete/{line}', []];
         yield 'start production' => ['POST', '/production/start/{line}', []];
         yield 'production status' => ['POST', '/production/update_status', ['productionId' => '{production}', 'newStatus' => 1]];

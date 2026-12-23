@@ -7,11 +7,23 @@
                 </collapsible-card>
 
                 <collapsible-card :title="$t('orders.orderProcessing')" :locked="locked">
-                    <details-widget
-                        v-model="orderData"
-                        :taskStatuses="taskStatuses"
-                        :hasGhost="hasGhost"
-                    ></details-widget>
+                    <LineStatusActions
+                        v-if="orderData.id"
+                        ref="statusActions"
+                        class="mb-3"
+                        :line-id="orderData.id"
+                        :display-number="displayNumber"
+                        :dirty="isDirty"
+                        @status-changed="onStatusChanged"
+                        @start-production="startProductionOpen = true"
+                    />
+                    <StartProductionAction
+                        v-if="startProductionOpen"
+                        v-model="startProductionOpen"
+                        :agreement-line="startProductionLine"
+                        @lineChanged="onProductionStarted"
+                    />
+                    <details-widget v-model="orderData"></details-widget>
                 </collapsible-card>
 
                 <collapsible-card title="Zadania" :locked="locked" v-if="$user.can('task.orphans:read')">
@@ -88,14 +100,17 @@
     import TasksView from '@/modules/task/view/TasksView'
     import ActivityLogList from '@/modules/agreement/components/ActivityLogList.vue'
     import { fetchActivityLogsForAgreementLine } from '@/modules/agreement/repository/activityLogRepository'
+    import LineStatusActions from '@/modules/agreement/components/LineStatusActions.vue'
+    import StartProductionAction from '@/modules/production/components/StartProductionAction.vue'
+    import { orderDisplayNumber } from '@/helpers'
 
     export default {
         name: "SingleOrder",
         components: {
             CollapsibleCard, ProductionWidget, DetailsWidget, ProductWidget, AttachmentsWidget, AgreementWidget,
-            Sidebar, FactorsView, TasksView, ActivityLogList,
+            Sidebar, FactorsView, TasksView, ActivityLogList, LineStatusActions, StartProductionAction,
         },
-        props: ['lineId', 'taskStatuses', 'activeDepartment'],
+        props: ['lineId', 'activeDepartment'],
 
         data() {
             return {
@@ -115,6 +130,7 @@
                     tasks: [],
                 },
                 savedSnapshot: null,
+                startProductionOpen: false,
             }
         },
 
@@ -129,7 +145,6 @@
                     }
 
                     const { data } = await ordersApi.updateOrder(this.lineId, {
-                        status: this.orderData.status,
                         confirmedDate: this.orderData.confirmedDate,
                         description: this.orderData.description,
                         factor: this.orderData.factor,
@@ -180,6 +195,54 @@
                 this.savedSnapshot = _.cloneDeep(this.orderData);
             },
 
+            load() {
+                this.locked = true;
+
+                return ordersApi.fetchAgreements({ agreementLineId: this.lineId })
+                    .then(({data}) => {
+                        if (data.data && Array.isArray(data.data) && data.data.length === 1) {
+                            const src = data.data[0];
+                            this.orderData = {
+                                id: src.id,
+                                confirmedDate: src.confirmedDate,
+                                factor: src.factor,
+                                status: src.status,
+                                internalNumber: src.internalNumber,
+                                Product: src.Product,
+                                Agreement: src.Agreement,
+                                description: src.description,
+                                productions: {
+                                    tasks: src.productions,
+                                    tags: src.tags.map(tag => tag.tagDefinition.slug),
+                                    tagsData: src.tags.map(tag => ({
+                                      slug: tag.tagDefinition.slug,
+                                      createdAt: tag.createdAt,
+                                      userName: tag.user.userFullName
+                                    }))
+                                }
+                            }
+                            this.snapshot();
+                        }
+                    })
+                    .catch(() => {})
+                    .finally(() => {
+                        this.locked = false;
+                    })
+            },
+
+            // The status change touched productions and the read model, so what the panel holds is stale.
+            async onStatusChanged() {
+                await this.load();
+                this.$refs.activityLog?.load();
+                EventBus.$emit('statusUpdated');
+                this.$emit('changed');
+            },
+
+            async onProductionStarted() {
+                this.$refs.statusActions?.reload();
+                await this.onStatusChanged();
+            },
+
             revert() {
                 if (this.savedSnapshot) {
                     this.orderData = _.cloneDeep(this.savedSnapshot);
@@ -213,38 +276,7 @@
         mounted() {
             window.addEventListener('beforeunload', this.handleBeforeunload);
 
-            this.locked = true;
-
-            ordersApi.fetchAgreements({ agreementLineId: this.lineId })
-                .then(({data}) => {
-                    if (data.data && Array.isArray(data.data) && data.data.length === 1) {
-                        const src = data.data[0];
-                        this.orderData = {
-                            id: src.id,
-                            confirmedDate: src.confirmedDate,
-                            factor: src.factor,
-                            status: src.status,
-                            internalNumber: src.internalNumber,
-                            Product: src.Product,
-                            Agreement: src.Agreement,
-                            description: src.description,
-                            productions: {
-                                tasks: src.productions, 
-                                tags: src.tags.map(tag => tag.tagDefinition.slug),
-                                tagsData: src.tags.map(tag => ({
-                                  slug: tag.tagDefinition.slug,
-                                  createdAt: tag.createdAt,
-                                  userName: tag.user.userFullName
-                                }))
-                            }
-                        }
-                        this.snapshot();
-                    }
-                })
-                .catch(() => {})
-                .finally(() => {
-                    this.locked = false;
-                })
+            this.load();
         },
 
         beforeDestroy() {
@@ -279,11 +311,17 @@
             canAddNewTask() {
                 return this.orderData && false === this.orderData.productions.tasks.some(task => task.id === null)
             },
+            startProductionLine() {
+                return {
+                    ...this.orderData,
+                    productions: this.orderData.productions.tasks.filter(task => task.departmentSlug !== 'custom_task'),
+                };
+            },
+            displayNumber() {
+                return orderDisplayNumber(this.orderData.Agreement?.orderNumber, this.orderData.internalNumber);
+            },
             canManageFactors() {
                 return this.$user.can('production.factor_adjustment');
-            },
-            hasGhost() {
-                return this.orderData.productions.tasks.some(task => task.isGhost)
             }
         }
     }

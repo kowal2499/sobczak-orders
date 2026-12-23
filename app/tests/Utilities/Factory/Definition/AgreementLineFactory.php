@@ -16,7 +16,6 @@ class AgreementLineFactory implements FactoryDefinitionInterface
     public function defaultProperties(Generator $faker): array
     {
         return [
-            'archived' => false,
             'deleted' => false,
             'confirmedDate' => new \DateTime(),
             'status' => 0,

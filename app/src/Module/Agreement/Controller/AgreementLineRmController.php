@@ -5,6 +5,7 @@ namespace App\Module\Agreement\Controller;
 use App\Controller\BaseController;
 use App\Module\Agreement\ReadModel\AgreementLineRM;
 use App\Module\Agreement\Repository\AgreementLineRMRepository;
+use App\Module\Agreement\Service\AvailableStatusTransitions;
 use App\Module\Agreement\Service\LegacyAgreementLineMapper;
 use Doctrine\ORM\AbstractQuery;
 use Knp\Component\Pager\PaginatorInterface;
@@ -29,9 +30,9 @@ class AgreementLineRmController extends BaseController
      * hasProduction - the orders list shows every order, including those
      * without (or with only ghost) production.
      *
-     * @IsGranted("ROLE_PRODUCTION_VIEW")
      */
     #[Route(path: '/rm/orders', options: ['expose' => true], methods: ['POST'])]
+    #[IsGranted('ROLE_PRODUCTION_VIEW')]
     public function searchForOrders(
         Request $request,
         AgreementLineRMRepository $agreementLineRepository,
@@ -70,10 +71,8 @@ class AgreementLineRmController extends BaseController
         ], Response::HTTP_OK);
     }
 
-    /**
-     * @IsGranted("ROLE_PRODUCTION_VIEW")
-     */
     #[Route(path: '/rm/orders/filter-options', options: ['expose' => true], methods: ['GET'])]
+    #[IsGranted('ROLE_PRODUCTION_VIEW')]
     public function ordersFilterOptions(AgreementLineRMRepository $agreementLineRepository): Response
     {
         $customerIds = null;
@@ -94,6 +93,7 @@ class AgreementLineRmController extends BaseController
         Request $request,
         AgreementLineRMRepository $agreementLineRepository,
         PaginatorInterface $paginator,
+        AvailableStatusTransitions $availableStatusTransitions,
     ): Response {
         $payload = $request->request->all();
         if (!isset($payload['search']) || !is_array($payload['search'])) {
@@ -117,8 +117,15 @@ class AgreementLineRmController extends BaseController
 
         $paginationMeta = $data->getPaginationData();
 
+        $rows = array_map(
+            fn (array $row) => $row + [
+                'availableStatusTransitions' => $availableStatusTransitions->forReadModelRow($row),
+            ],
+            iterator_to_array($data)
+        );
+
         return $this->json([
-            'data' => $data,
+            'data' => $rows,
             'meta' => [
                 'current' => $paginationMeta['current'],
                 'pages' => $paginationMeta['pageCount'],

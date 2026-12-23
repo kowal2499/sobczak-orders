@@ -28,6 +28,7 @@
                     :action-fn="restoreOrderAction"
                     :label="$t('restoreOrder')"
                     icon-class="fa fa-undo"
+                    v-if="canRestore"
                 >
                     <p>{{ $t('areYouSureToRestoreOrder') }} {{ displayNumber }}'?</p>
                     <ul class="list-unstyled">
@@ -93,6 +94,7 @@
                     :label="$t('agreement_line_list.trashOrder')"
                     icon-class="fa fa-trash text-danger"
                     anchor-class="text-danger"
+                    v-if="canTrash"
                 >
                     <p>
                         {{ $t('agreement_line_list.trashConfirmQuestion', {num: displayNumber}) }}</p>
@@ -112,7 +114,7 @@
         </b-dropdown>
 
         <start-production-action
-            v-if="$user.can($privilages.CAN_PRODUCTION)"
+            v-if="$user.hasGrant('production.start')"
             v-model="startProductionState"
             :agreement-line="line"
             v-on="$listeners"
@@ -135,17 +137,21 @@
 <script>
 import ApiNewOrder from "../../api/neworder"
 import { orderDisplayNumber } from "@/helpers"
-import {
-    AGREEMENT_LINE_STATUS_ARCHIVED,
-    AGREEMENT_LINE_STATUS_DELETED, AGREEMENT_LINE_STATUS_MANUFACTURING, AGREEMENT_LINE_STATUS_WAITING,
-    AGREEMENT_LINE_STATUS_WAREHOUSE
-} from "../../definitions/agreementLineStatuses";
-import {isValid} from "../../services/datesService";
+import { AGREEMENT_LINE_STATUS_DELETED } from "../../definitions/agreementLineStatuses";
 import ConfirmableAction from "../../modules/agreementLineList/Actions/ConfirmableAction";
 import StartProductionAction from "@/modules/production/components/StartProductionAction.vue";
 import Sidebar from '@/components/base/Sidebar.vue'
 import FactorsView from '@/modules/agreementLineList/view/FactorsView'
 import { openOrderEdit, openOrderPanel } from '@/modules/agreement/orderPanel'
+import {
+    canApplyTransition,
+    TRANSITION_RESTORE,
+    TRANSITION_START_PRODUCTION,
+    TRANSITION_TO_ARCHIVE,
+    TRANSITION_TO_TRASH,
+    TRANSITION_TO_WAREHOUSE,
+} from '@/modules/agreement/statusTransitions'
+import { changeAgreementLineStatus } from '@/modules/agreement/repository/agreementLineStatusRepository'
 /**
  *  todo:
  *      -   usuwanie zamówienia powinno informować o usuwaniu wszystkich podpiętych produków i zleceń produkcyjnych.
@@ -176,26 +182,20 @@ export default {
             return this.line && this.line.status === AGREEMENT_LINE_STATUS_DELETED
         },
 
-        isProductionCompleted() {
-            return isValid(this.line.productionCompletionDate)
-        },
-
         canWarehouse() {
-            return this.hasProduction &&
-                this.$user.can(this.$privilages.CAN_PRODUCTION) &&
-                this.line.status !== AGREEMENT_LINE_STATUS_WAREHOUSE &&
-                this.isProductionCompleted
+            return canApplyTransition(this.$user, this.line, TRANSITION_TO_WAREHOUSE)
         },
 
         canArchive() {
-            return this.hasProduction &&
-                this.$user.can(this.$privilages.CAN_PRODUCTION) &&
-                this.line.status !== AGREEMENT_LINE_STATUS_ARCHIVED &&
-                this.isProductionCompleted
+            return canApplyTransition(this.$user, this.line, TRANSITION_TO_ARCHIVE)
         },
 
         canTrash() {
-            return this.$user.can(this.$privilages.CAN_ORDERS_DELETE);
+            return canApplyTransition(this.$user, this.line, TRANSITION_TO_TRASH)
+        },
+
+        canRestore() {
+            return canApplyTransition(this.$user, this.line, TRANSITION_RESTORE)
         },
 
         canDelete() {
@@ -203,7 +203,7 @@ export default {
         },
 
         canStartProduction() {
-            return this.hasProduction === false && this.$user.can(this.$privilages.CAN_PRODUCTION)
+            return canApplyTransition(this.$user, this.line, TRANSITION_START_PRODUCTION)
         },
 
         hasProduction() {
@@ -233,15 +233,15 @@ export default {
         },
 
         trashAction() {
-            return this.updateAgreementStatus(AGREEMENT_LINE_STATUS_DELETED)
+            return this.changeStatus(TRANSITION_TO_TRASH)
         },
 
         archiveAction() {
-            return this.updateAgreementStatus(AGREEMENT_LINE_STATUS_ARCHIVED)
+            return this.changeStatus(TRANSITION_TO_ARCHIVE)
         },
 
         warehouseAction() {
-            return this.updateAgreementStatus(AGREEMENT_LINE_STATUS_WAREHOUSE)
+            return this.changeStatus(TRANSITION_TO_WAREHOUSE)
         },
 
         deleteAction() {
@@ -257,15 +257,11 @@ export default {
         },
 
         restoreOrderAction() {
-            // jeśli jest produkcja to ustaw status 'w realizacji'
-            //  w przeciwnym razie ustaw na oczekujące
-            return this.hasProduction
-                ? this.updateAgreementStatus(AGREEMENT_LINE_STATUS_MANUFACTURING)
-                : this.updateAgreementStatus(AGREEMENT_LINE_STATUS_WAITING);
+            return this.changeStatus(TRANSITION_RESTORE)
         },
 
-        updateAgreementStatus(statusCode) {
-            return ApiNewOrder.setAgreementStatus(this.line.id, statusCode)
+        changeStatus(transition) {
+            return changeAgreementLineStatus(this.line.id, transition)
                 .then(() => {
                     EventBus.$emit('message', {
                         type: 'success',
@@ -273,6 +269,12 @@ export default {
                     });
                     EventBus.$emit('statusUpdated');
                     this.$emit('lineChanged');
+                })
+                .catch(error => {
+                    EventBus.$emit('message', {
+                        type: 'error',
+                        content: (error.response && error.response.data && error.response.data.error) || this.$t('statusChangeFailed')
+                    });
                 })
         },
     }

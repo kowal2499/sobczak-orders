@@ -36,10 +36,10 @@ class ScheduleCapacityOwnershipTest extends BaseScheduleReportsTestCase
         $customerB = $this->factory->make(Customer::class);
         $em->flush();
 
-        $rmA = $this->createAgreementLineRM(101, 'AL-101', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, false, true);
+        $rmA = $this->createAgreementLineRM(101, 'AL-101', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, true);
         $rmA->setCustomerId($customerA->getId());
 
-        $rmB = $this->createAgreementLineRM(102, 'AL-102', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 2.0, false, false, true);
+        $rmB = $this->createAgreementLineRM(102, 'AL-102', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 2.0, false, true);
         $rmB->setCustomerId($customerB->getId());
 
         $this->createCapacity(new \DateTime('2026-03-03'), 5.0);
@@ -73,10 +73,10 @@ class ScheduleCapacityOwnershipTest extends BaseScheduleReportsTestCase
         $user->addCustomer($customerA);
         $em->flush();
 
-        $rmA = $this->createAgreementLineRM(201, 'AL-201', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, false, true);
+        $rmA = $this->createAgreementLineRM(201, 'AL-201', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, true);
         $rmA->setCustomerId($customerA->getId());
 
-        $rmB = $this->createAgreementLineRM(202, 'AL-202', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 2.0, false, false, true);
+        $rmB = $this->createAgreementLineRM(202, 'AL-202', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 2.0, false, true);
         $rmB->setCustomerId($customerB->getId());
 
         $this->createCapacity(new \DateTime('2026-03-03'), 5.0);
@@ -111,7 +111,7 @@ class ScheduleCapacityOwnershipTest extends BaseScheduleReportsTestCase
         $customer = $this->factory->make(Customer::class);
         $em->flush();
 
-        $rm = $this->createAgreementLineRM(301, 'AL-301', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 1.5, false, false, true);
+        $rm = $this->createAgreementLineRM(301, 'AL-301', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 1.5, false, true);
         $rm->setCustomerId($customer->getId());
 
         $this->createCapacity(new \DateTime('2026-03-03'), 5.0);
@@ -161,10 +161,10 @@ class ScheduleCapacityOwnershipTest extends BaseScheduleReportsTestCase
         $user->addCustomer($customerA);
         $em->flush();
 
-        $rmA = $this->createAgreementLineRM(401, 'AL-401', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, false, true);
+        $rmA = $this->createAgreementLineRM(401, 'AL-401', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, true);
         $rmA->setCustomerId($customerA->getId());
 
-        $rmB = $this->createAgreementLineRM(402, 'AL-402', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 2.0, false, false, true);
+        $rmB = $this->createAgreementLineRM(402, 'AL-402', new \DateTime('2026-03-03'), AgreementLine::STATUS_MANUFACTURING, 2.0, false, true);
         $rmB->setCustomerId($customerB->getId());
 
         $this->createCapacity(new \DateTime('2026-03-03'), 5.0);

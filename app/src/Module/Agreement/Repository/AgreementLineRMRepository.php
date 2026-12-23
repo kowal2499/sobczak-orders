@@ -4,6 +4,7 @@ namespace App\Module\Agreement\Repository;
 
 use App\Entity\Agreement;
 use App\Entity\AgreementLine;
+use App\Module\Agreement\ValueObject\AgreementLineStatus;
 use App\Entity\Customer;
 use App\Entity\Definitions\TaskTypes;
 use App\Entity\Production;
@@ -198,7 +199,7 @@ class AgreementLineRMRepository extends ServiceEntityRepository implements Agree
         $qb = $this->createQueryBuilder('l')
             ->where('l.isDeleted = 0')
             ->andWhere('l.status IN (:activeStatuses)')
-            ->setParameter('activeStatuses', [AgreementLine::STATUS_WAITING, AgreementLine::STATUS_MANUFACTURING]);
+            ->setParameter('activeStatuses', AgreementLineStatus::activeValues());
 
         $this->restrictToCustomers($qb, $customerIds);
 
@@ -321,10 +322,6 @@ class AgreementLineRMRepository extends ServiceEntityRepository implements Agree
                         $qb->setParameter('dateConfirmed1', (new \DateTime($value['end'] . ' 23:59:59')));
                     }
                     break;
-                case 'archived':
-                    $qb->andWhere("l.isArchived = :$key");
-                    $qb->setParameter($key, $value);
-                    break;
                 case 'agreementLineId':
                     $qb->andWhere("l.agreementLineId = :$key");
                     $qb->setParameter($key, $value);
@@ -354,11 +351,7 @@ class AgreementLineRMRepository extends ServiceEntityRepository implements Agree
                 case 'hideArchive':
                     if ($value) {
                         $qb->andWhere("l.status NOT IN (:$key)");
-                        $qb->setParameter($key, [
-                            AgreementLine::STATUS_DELETED,
-                            AgreementLine::STATUS_ARCHIVED,
-                            AgreementLine::STATUS_WAREHOUSE
-                        ]);
+                        $qb->setParameter($key, AgreementLineStatus::hiddenByArchiveFilterValues());
                     }
                     break;
                 case 'hideDeleted':
@@ -433,11 +426,7 @@ class AgreementLineRMRepository extends ServiceEntityRepository implements Agree
                     $qb->andWhere('l.confirmedDate < :overdueToday');
                     $qb->andWhere('l.status NOT IN (:overdueDone)');
                     $qb->setParameter('overdueToday', new \DateTime('today'));
-                    $qb->setParameter('overdueDone', [
-                        AgreementLine::STATUS_WAREHOUSE,
-                        AgreementLine::STATUS_ARCHIVED,
-                        AgreementLine::STATUS_DELETED,
-                    ]);
+                    $qb->setParameter('overdueDone', AgreementLineStatus::hiddenByArchiveFilterValues());
                     break;
                 case 'startDelayed':
                     // Odpowiednik plakietki "Rozpoczęto z opóźnieniem" - flaga ustawiana

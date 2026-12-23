@@ -13,6 +13,10 @@ use DateTimeInterface;
  */
 class LegacyAgreementLineMapper
 {
+    public function __construct(private readonly AvailableStatusTransitions $availableStatusTransitions)
+    {
+    }
+
     public function mapRow(array $row): array
     {
         return [
@@ -23,6 +27,7 @@ class LegacyAgreementLineMapper
             'description' => $row['description'] ?? null,
             'factor' => $row['factor'] ?? null,
             'productionCompletionDate' => $this->formatDate($row['productionEndDate'] ?? null),
+            'availableStatusTransitions' => $this->availableStatusTransitions->forReadModelRow($row),
             'tags' => array_map(
                 static fn (array $tag) => [
                     'tagDefinition' => [

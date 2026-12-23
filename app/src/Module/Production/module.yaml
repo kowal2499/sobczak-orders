@@ -32,6 +32,11 @@ app_module:
         slug: production.show.intorex
         type: boolean
 
+      - name: Zlecanie produkcji
+        description: Zlecenie produkcji zamówienia oczekującego
+        slug: production.start
+        type: boolean
+
       - name: Panel produkcji
         description: Dostęp do widoku panelu produkcji
         slug: production.panel
