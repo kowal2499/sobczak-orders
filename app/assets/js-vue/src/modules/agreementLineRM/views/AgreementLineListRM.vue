@@ -28,7 +28,7 @@
                     @lineChanged="fetchData"
                 >
                     <template #actions="{ item, disabled }">
-                        <line-actions :line="item" :disabled="disabled" @lineChanged="fetchData" />
+                        <line-actions :line="item" :disabled="disabled" @lineChanged="refreshLine(item.agreementLineId)" />
                     </template>
                 </ListingTable>
             </BaseListing>
@@ -55,7 +55,8 @@ import Helpers from '../../../helpers';
 import Filters from '../../../components/production/Filters';
 import LineActions from "../components/LineActions2";
 import { resolveDefaultOrder } from "../../agreementLineList/services/DefaultSortDateResolver"
-import { rmSearch, rmFetchSingle } from '../repository/readModelRepository'
+import { rmSearch } from '../repository/readModelRepository'
+import { applyRefreshedRow } from '@/modules/agreement/listRowRefresh'
 import { updateTaskStatus } from '../../task/repository/taskRepository'
 
 import BaseListing from "@/components/base/BaseListing/index.vue";
@@ -99,11 +100,11 @@ export default {
     },
 
     mounted() {
-        EventBus.$on('agreementLineSaved', this.fetchData);
+        EventBus.$on('agreementLineSaved', this.refreshLine);
     },
 
     beforeDestroy() {
-        EventBus.$off('agreementLineSaved', this.fetchData);
+        EventBus.$off('agreementLineSaved', this.refreshLine);
     },
 
     created() {
@@ -299,31 +300,37 @@ export default {
             return criteria;
         },
 
-        fetchData() {
-            this.loading = true;
-
+        searchPayload() {
             const payload = this.listing.supportedCriteria.reduce((acc, criterion) => {
                 acc[criterion.apiKey] = criterion.resolveValue(this.criteria[criterion.id]);
                 return acc;
             }, { hasProduction: true });
 
-            payload.page = this.args.meta.page;
             payload.sort = this.args.meta.sort;
+
+            return payload;
+        },
+
+        decorateRows(rows) {
+            rows.forEach(order => {
+                order.meta = {
+                    buttonExpanded: false,
+                    confirmRemove: false,
+                    showCustomTasks: false,
+                }
+            });
+            return rows;
+        },
+
+        fetchData() {
+            this.loading = true;
+
+            const payload = this.searchPayload();
+            payload.page = this.args.meta.page;
 
             rmSearch(payload)
                 .then(({data}) => {
-                    if (data && data.data) {
-                        data.data.forEach(order => {
-                            order.meta = {
-                                buttonExpanded: false,
-                                confirmRemove: false,
-                                showCustomTasks: false,
-                            }
-                        });
-                        this.orders = data.data;
-                    } else {
-                        this.orders = [];
-                    }
+                    this.orders = data && data.data ? this.decorateRows(data.data) : [];
                     this.args.meta.pages = data.meta.pages || 0;
                     this.args.meta.totalCount = data.meta.totalCount || 0;
                     this.args.meta.pageSize = data.meta.pageSize || 0;
@@ -334,7 +341,7 @@ export default {
         updateTaskStatus({ id, status }, agreementLineId) {
             this.busyOrders.push(agreementLineId);
             return updateTaskStatus(id, status)
-                .then(() => this.fetchSingleLine(agreementLineId))
+                .then(() => this.refreshLine(agreementLineId))
                 .then(() => this.$flash.success(this.$t('statusChangeSaved')))
                 .catch((error) => {
                     let msg = '';
@@ -361,7 +368,7 @@ export default {
             this.busyOrders.push(agreementLineId);
 
             productionApi.updateStatus(taskId, newStatus)
-                .then(() => this.fetchSingleLine(lineId))
+                .then(() => this.refreshLine(lineId))
                 .then(() => this.$flash.success(this.$t('statusChangeSaved')))
                 .catch((error) => {
                     let msg = '';
@@ -381,13 +388,28 @@ export default {
                 });
         },
 
-        fetchSingleLine(agreementLineId) {
-            return rmFetchSingle(agreementLineId)
-            .then(({data}) => {
-                this.orders = this.orders.map(order => {
-                    return order.agreementLineId === data.agreementLineId ? data : order
+        refreshLine(lineId) {
+            lineId = Number(lineId);
+            if (!(lineId > 0)) {
+                return this.fetchData();
+            }
+
+            this.busyOrders.push(lineId);
+            const payload = { ...this.searchPayload(), agreementLineId: lineId };
+
+            return rmSearch(payload)
+                .then(({data}) => {
+                    const fresh = this.decorateRows((data && data.data) || []);
+                    const result = applyRefreshedRow(this.orders, lineId, fresh, row => row.agreementLineId);
+                    this.orders = result.rows;
+                    if (result.removed) {
+                        this.args.meta.totalCount = Math.max(0, this.args.meta.totalCount - 1);
+                    }
                 })
-            })
+                .catch(() => this.fetchData())
+                .finally(() => {
+                    this.busyOrders = this.busyOrders.filter(order => order !== lineId);
+                });
         },
 
         getStatusStyle(production) {

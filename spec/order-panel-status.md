@@ -258,7 +258,12 @@ listami, gdzie dziś decyduje tylko grant.
    zapisuje. Blokada zmiany statusu zadania prognozy działa teraz przed zapisem, więc błąd nie
    zostawia częściowo zapisanej linii.
 2. Odświeżanie jednego wiersza w tabelach (5.5). Niezależne od panelu - poprawia też dzisiejsze
-   akcje z menu na listach.
+   akcje z menu na listach. **Zrobione.** `applyRefreshedRow()` w
+   `modules/agreement/listRowRefresh.js`, `refreshLine()` w `OrdersList` i `AgreementLineListRM`
+   (na `agreementLineSaved` i `lineChanged`). W `AgreementLineListRM` zastąpiło też
+   `fetchSingleLine()` po zmianie statusu zadania, które nie działało (odpowiedź
+   `GET /agreement-line/rm/{id}` jest opakowana w `data`, więc wiersz nigdy nie był podmieniany);
+   nieużywane już `rmFetchSingle()` usunięte z repozytorium frontu, endpoint zostaje.
 3. `GET /agreement-line/{id}/status` i `forEntity()` z testami.
 4. `LineStatusActions` w panelu, przeładowanie i powiadamianie (5.1, 5.2), test jest.
 5. Start produkcji z panelu (5.3).
