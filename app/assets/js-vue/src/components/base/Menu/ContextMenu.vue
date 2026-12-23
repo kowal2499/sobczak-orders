@@ -1,6 +1,6 @@
 <script>
 import { defineComponent } from 'vue'
-import Dropdown from '@/components/base/Dropdown'
+import SidebarFlyout from '@/components/base/SidebarFlyout.vue'
 import ImpersonateUser from './ContextMenu/ImpersonateUser.vue'
 import ImpersonateUserBack from './ContextMenu/ImpersonateUserBack.vue'
 import ModalAction from '@/components/base/ModalAction'
@@ -8,7 +8,7 @@ import ModalAction from '@/components/base/ModalAction'
 export default defineComponent({
     name: "ContextMenu",
     components: {
-        Dropdown,
+        SidebarFlyout,
         ImpersonateUser,
         ImpersonateUserBack,
         ModalAction
@@ -22,6 +22,9 @@ export default defineComponent({
         canImpersonate() {
             return this.$user.can('authorization.impersonate') && !this.$user.isImpersonated();
         },
+        icon() {
+            return this.canImpersonateBack ? 'fa fa-user-secret' : 'fa fa-user-circle-o'
+        },
         canImpersonateBack() {
             return this.$user.isImpersonated();
         },
@@ -30,11 +33,11 @@ export default defineComponent({
 </script>
 
 <template>
-    <Dropdown :icon-class="canImpersonateBack ? 'fa fa-user-secret' : 'fa fa-user-circle-o'" :btn-text="userName">
+    <SidebarFlyout :icon="icon" :label="userName" :heading="$t('app.menu.account')">
         <ModalAction :title="$t('_impersonate.title')" :configuration="{ size: 'xl' }" v-if="canImpersonate">
             <ImpersonateUser />
             <template #open-action="{ open }">
-                <span class="dropdown-item" @click.prevent="open">
+                <span class="dropdown-item" tabindex="0" role="button" @click.prevent="open" @keydown.enter.prevent="open">
                     <i class="fa fa-user-secret"></i> {{ $t('_impersonate.title') }}
                 </span>
             </template>
@@ -45,8 +48,5 @@ export default defineComponent({
         <a class="dropdown-item" href="/logout">
             <i class="fa fa-sign-out"></i> {{ $t('_logout')}}
         </a>
-    </Dropdown>
+    </SidebarFlyout>
 </template>
-
-<style lang="scss">
-</style>

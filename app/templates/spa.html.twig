@@ -11,11 +11,10 @@
     {# Critical inline styles: render the sidebar collapsed (icons only) from the
        first paint so the bundled stylesheet doesn't flash expanded labels. #}
     <style>
-        #wrapper nav.sidebar .sidebar__label,
-        #wrapper nav.sidebar .submenu,
-        #wrapper nav.sidebar .sidebar__footer .dropdown-menu,
+        #wrapper nav.sidebar .sidebar__text,
+        #wrapper nav.sidebar .sidebar__chevron,
         #wrapper nav.sidebar .sidebar__brand .sidebar__logo-full { display: none; }
-        #wrapper nav.sidebar { width: 3.8rem; overflow: hidden; background: #f8f9fc; border-right: 1px solid #d6d6d6; }
+        #wrapper nav.sidebar { width: 3.8rem; overflow: hidden; background: #fff; border-right: 1px solid #e6e9f0; }
         #content-wrapper { margin-left: 3.8rem; }
         /* Hide the burger/backdrop pre-load on desktop only - on mobile the
            bundle's media query must be able to reveal the burger. */

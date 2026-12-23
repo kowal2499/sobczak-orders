@@ -1,18 +1,24 @@
 <template>
-    <div class="dropdown language-switcher">
-        <button class="btn btn-sm dropdown-toggle" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">
-            <img :src="current.flag"> <span class="sidebar__label">{{ current.name }}</span>
-        </button>
-        <div class="dropdown-menu">
-            <!-- A full reload on purpose: LocaleSubscriber stores the choice in a cookie and /me reports it back. -->
-            <a v-for="lang in languages" :key="lang.code" class="dropdown-item" :href="`?locale=${lang.code}`">
-                <img :src="lang.flag"> {{ lang.name }}
-            </a>
-        </div>
-    </div>
+    <SidebarFlyout :label="current.name" :heading="$t('app.menu.language')">
+        <template #icon>
+            <span class="sidebar__icon"><img class="sidebar__flag" :src="current.flag" alt=""></span>
+        </template>
+        <!-- A full reload on purpose: LocaleSubscriber stores the choice in a cookie and /me reports it back. -->
+        <a
+            v-for="lang in languages"
+            :key="lang.code"
+            class="sidebar-flyout__item"
+            :class="{ active: lang.code === current.code }"
+            :href="`?locale=${lang.code}`"
+        >
+            <img class="sidebar__flag" :src="lang.flag" alt=""> {{ lang.name }}
+        </a>
+    </SidebarFlyout>
 </template>
 
 <script>
+import SidebarFlyout from '@/components/base/SidebarFlyout.vue'
+
 const languages = [
     { code: 'pl', name: 'Polski', flag: '/imgs/pl.png' },
     { code: 'en', name: 'English', flag: '/imgs/en.png' },
@@ -20,6 +26,7 @@ const languages = [
 
 export default {
     name: 'LanguageSwitcher',
+    components: { SidebarFlyout },
     data: () => ({ languages }),
     computed: {
         current() {

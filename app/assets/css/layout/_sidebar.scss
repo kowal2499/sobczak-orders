@@ -2,7 +2,24 @@
 // Collapsible icon-rail sidebar
 // Rest: narrow rail (icons only). Hover / keyboard focus: expands
 // as an overlay over the content (content does not reflow).
+// Groups never expand in place: their links open in a flyout panel
+// beside the sidebar, so every icon keeps its position in both states.
 // ============================================================
+
+$row-height: 2.75rem;
+$row-inset: 0.5rem;
+$icon-column: $sidebar-rail-width - 2 * $row-inset;
+$tint-hover: rgba($mainBlue, 0.06);
+$tint-active: rgba($mainBlue, 0.1);
+$flyout-gap: 0.375rem;
+
+@mixin sidebar-expanded {
+    div#wrapper nav.sidebar:hover,
+    div#wrapper nav.sidebar:focus-within,
+    div#wrapper.sidebar-open nav.sidebar {
+        @content;
+    }
+}
 
 div#wrapper nav.sidebar {
 
@@ -19,24 +36,14 @@ div#wrapper nav.sidebar {
     // are laid out at the expanded width, so the width transition only reveals them
     overflow: hidden;
 
-    transition: width 180ms ease;
+    background-color: $surface;
+    border-right: 1px solid $rule;
+    transition: width 180ms ease, box-shadow 180ms ease;
 
     > .sidebar__brand,
     > .sidebar__nav,
     > .sidebar__footer {
         width: calc(#{$sidebar-expanded-width} - 1px); // minus border-right
-    }
-
-    // toned-down light variant: a quiet light-gray rail; --colorPrimary is
-    // reserved for icons and accents so the chrome no longer competes with
-    // the content
-    background-color: #f8f9fc;
-    border-right: 1px solid #d6d6d6;
-
-    // the Twig markup still carries .bg-gradient-primary - neutralise it
-    &.bg-gradient-primary {
-        background-color: #f8f9fc;
-        background-image: none;
     }
 
     [v-cloak] {
@@ -46,26 +53,36 @@ div#wrapper nav.sidebar {
     // ----- brand -----
     .sidebar__brand {
         flex: 0 0 auto;
-        padding: 1rem 0;
-        background: #fff;
+        display: block;
+        padding: 1rem 0 0.75rem;
 
-        img {
-            height: auto;
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible .sidebar__logo-mark {
+            border-radius: 0.375rem;
+            box-shadow: 0 0 0 2px var(--colorPrimary);
         }
 
         .sidebar__logo-full {
             display: none;
-            max-width: 100%;
-            padding: 0 0.5rem;
         }
 
-        // keep the mark within the rail-width column (centred over the nav
-        // icons) so it doesn't jump to the middle when the sidebar expands
+        // centred over the icon column, so it doesn't jump when the sidebar expands
         .sidebar__logo-mark {
             display: block;
             width: 2.5rem;
-            margin: 0 auto 0 calc((#{$sidebar-rail-width} - 2.5rem) / 2);
+            height: auto;
+            margin-left: calc((#{$sidebar-rail-width} - 2.5rem) / 2);
         }
+    }
+
+    .sidebar__nav,
+    .sidebar__footer {
+        list-style: none;
+        margin: 0;
+        padding: 0.25rem 0;
     }
 
     // ----- navigation zone (the only scrollable part) -----
@@ -74,313 +91,248 @@ div#wrapper nav.sidebar {
         min-height: 0; // allow the list to shrink/scroll so the footer stays visible
         overflow-y: auto;
         overflow-x: hidden;
+    }
 
+    .sidebar__gap {
+        height: 0.75rem;
+    }
+
+    // ----- footer (language, account), pinned to the bottom -----
+    .sidebar__footer {
+        flex: 0 0 auto;
+        padding-bottom: 0.5rem;
+        border-top: 1px solid $rule;
+    }
+
+    // ----- a row: links, group triggers and footer triggers share it -----
+    // Fixed height and a fixed icon column, so revealing the label never moves the icon.
+    .sidebar__row {
         display: flex;
-        flex-direction: column;
-        padding-left: 0;
-        margin: 0;
-        list-style: none;
+        align-items: center;
+        width: calc(100% - #{2 * $row-inset});
+        height: $row-height;
+        margin: 0.125rem $row-inset;
+        padding: 0;
 
-        li.nav-item {
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        color: $ink;
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 500;
+        line-height: 1.15;
+        text-align: left;
+        text-decoration: none;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
 
-            a.nav-link {
-                outline: none;
-                position: relative;
-                display: flex;
-                align-items: center;
+        &:hover {
+            color: $ink-strong;
+            background-color: $tint-hover;
+        }
 
-                color: #6e707e;
-                font-size: 0.95rem;
-                line-height: 1; // keep the icon the tallest item in both states
-                text-decoration: none;
-                background-color: transparent;
-                background-clip: padding-box;
-                // fixed row height so revealing the label/chevron on expand
-                // never changes the row height (no vertical shift)
-                min-height: 2.75rem;
-                padding: 0.75rem 0;
-                transition: color 0.2s, background-color 0.2s;
+        &:focus {
+            outline: none;
+        }
 
-                // icon column - fixed width = rail, so icons stay centered
-                // in the rail and aligned with each other when expanded
-                i:not(.expander) {
-                    flex: 0 0 $sidebar-rail-width;
-                    text-align: center;
-                    font-size: 1.2rem;
-                    color: var(--colorPrimary);
-                }
-
-                .expander {
-                    display: none; // only meaningful in expanded state
-                    margin-left: auto;
-                    margin-right: 0.9rem;
-                    color: var(--colorPrimary);
-                    transition: transform 0.2s;
-                }
-
-                &:hover {
-                    color: #3a3b45; // blue is reserved for the icon, not text
-                    background-color: rgba($mainBlue, 0.06);
-                }
-
-                &:focus-visible {
-                    outline: 2px solid var(--colorPrimary);
-                    outline-offset: -2px;
-                }
-            }
-
-            // submenu (accordion) - hidden by default, shown only when the
-            // sidebar is expanded (see expanded-state block below)
-            .submenu {
-                display: none;
-                background-color: #eceef2; // lighter than before, still below the main bg
-
-                a {
-                    display: block;
-                    padding: 0.4rem 0.7rem 0.4rem 2.5rem;
-                    font-size: 0.85rem;
-                    color: #6e707e;
-                    text-decoration: none;
-                    white-space: nowrap;
-                    transition: color 0.2s;
-
-                    &:hover {
-                        font-weight: bold;
-                        color: #3a3b45;
-                    }
-
-                    &.active {
-                        font-weight: 700;
-                        color: #3a3b45;
-                        background-color: rgba($mainBlue, 0.1);
-                    }
-                }
-            }
-
-            // active item - dark text, with the blue reserved for the icon,
-            // the left accent bar and the subtle tint
-            &.active > a.nav-link {
-                color: #3a3b45;
-                font-weight: 700;
-
-                i {
-                    color: var(--colorPrimary);
-                }
-
-                &::before {
-                    content: "";
-                    position: absolute;
-                    left: 0;
-                    top: 0;
-                    bottom: 0;
-                    width: 3px;
-                    background: var(--colorPrimary);
-                }
-            }
-
-            &.active:not(.expandable) > a.nav-link {
-                background-color: rgba($mainBlue, 0.1);
-            }
+        &:focus-visible {
+            box-shadow: inset 0 0 0 2px var(--colorPrimary);
         }
     }
 
-    // label text is hidden at rail width
-    .sidebar__label {
+    .sidebar__icon {
+        flex: 0 0 $icon-column;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        color: var(--colorPrimary);
+    }
+
+    .sidebar__flag {
+        width: 20px;
+        height: auto;
+    }
+
+    // label (+ current subpage of an active group), hidden at rail width
+    .sidebar__text {
         display: none;
+        flex-direction: column;
+        min-width: 0;
+        padding-right: 0.5rem;
+    }
+
+    .sidebar__label,
+    .sidebar__sublabel {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .sidebar__sublabel {
+        margin-top: 0.1rem;
+        font-size: 0.72rem;
+        font-weight: 400;
+        color: $ink-muted;
+    }
+
+    .sidebar__chevron {
+        display: none;
+        margin: 0 0.75rem 0 auto;
+        font-size: 1rem;
+        color: $ink-muted;
+        transition: transform 150ms ease, color 120ms ease;
+    }
+
+    .sidebar__item.is-active > .sidebar__row,
+    .sidebar-flyout.is-active > .sidebar__row {
+        color: $ink-strong;
+        font-weight: 600;
+        background-color: $tint-active;
+    }
+
+    .sidebar-flyout.is-open > .sidebar__row {
+        color: $ink-strong;
+        background-color: $tint-hover;
+
+        .sidebar__chevron {
+            color: var(--colorPrimary);
+        }
+    }
+
+    .sidebar-flyout.is-active.is-open > .sidebar__row {
+        background-color: $tint-active;
+    }
+}
+
+// ============================================================
+// Flyout panel - same surface as the sidebar
+// ============================================================
+div#wrapper nav.sidebar .sidebar-flyout__panel {
+    // fixed, so the rail's overflow does not clip it; top comes from SidebarFlyout
+    position: fixed;
+    left: calc(#{$sidebar-expanded-width} + #{$flyout-gap});
+    z-index: 1031;
+    min-width: 13rem;
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+    padding: $flyout-gap;
+
+    background: $surface;
+    border: 1px solid $rule;
+    border-radius: 0.6rem;
+    box-shadow: 0 0.5rem 1.5rem rgba($ink-strong, 0.12);
+
+    // bridges the gap to the sidebar, so the pointer never leaves the menu on its way here
+    &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: calc(-#{$flyout-gap} - 1px);
+        width: calc(#{$flyout-gap} + 1px);
+    }
+
+    .sidebar-flyout__heading {
+        padding: 0.375rem 0.625rem 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: $ink-muted;
         white-space: nowrap;
     }
 
-    .sidebar-divider {
-        width: calc(#{$sidebar-rail-width} * 0.6);
-        margin: 0.5rem 0 0.5rem calc(#{$sidebar-rail-width} * 0.2);
-        border-color: #d6d6d6;
-    }
+    .sidebar-flyout__item,
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        padding: 0.45rem 0.625rem;
+        border-radius: 0.375rem;
+        background: transparent;
+        color: $ink;
+        font-size: 0.875rem;
+        font-weight: 400;
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
 
-    // ----- footer (user + language), pinned to the bottom -----
-    // Visually set apart from the navigation: its own subtle light panel.
-    .sidebar__footer {
-        flex: 0 0 auto;
-        padding: 0;
-        background: #eef0f5;
-
-        .sidebar-divider {
-            display: none;
+        i {
+            width: 1rem;
+            text-align: center;
+            color: var(--colorPrimary);
         }
 
-        // a block (not flex) container, so the fixed menu's static position is
-        // right below its trigger - the flyout below relies on it
-        .language-switcher,
-        .s-dropdown {
-            width: 100%;
-            display: block;
+        &:hover {
+            color: $ink-strong;
+            background-color: $tint-hover;
         }
 
-        // triggers share the nav-link geometry: a fixed icon column (= rail
-        // width) followed by the label, so they line up with the menu above
-        > .language-switcher > button.btn,
-        .s-dropdown > button.btn {
-            width: 100%;
-            display: flex;
-            align-items: center;
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            color: #6e707e;
-            // mirror the nav-link geometry so the row height (and item
-            // positions) stay identical between collapsed and expanded
-            min-height: 2.75rem;
-            line-height: 1;
-            padding: 0.75rem 0;
-            font-size: 0.95rem;
-            white-space: nowrap;
-
-            &:hover {
-                color: #3a3b45;
-            }
-
-            // chevron on the right, like the expandable nav items
-            // (\f054 = fa fa-chevron-right); hidden at rail width
-            &::after {
-                content: "\f054";
-                font-family: "FontAwesome";
-                font-weight: normal;
-                font-size: 0.8rem;
-                line-height: 1;
-                border: 0; // override Bootstrap's triangle caret
-                margin: 0 0.9rem 0 auto;
-                color: var(--colorPrimary);
-                display: none;
-            }
-
-            // leading icon (user menu) sits in the same column as nav icons
-            > i {
-                flex: 0 0 $sidebar-rail-width;
-                text-align: center;
-                font-size: 1.2rem;
-                margin: 0;
-                color: var(--colorPrimary);
-            }
-
-            // the flag keeps its real size, centred within that same column
-            // width - a flex-basis here would stretch the image instead
-            > img {
-                flex: 0 0 auto;
-                width: 20px;
-                height: auto;
-                margin: 0 calc((#{$sidebar-rail-width} - 20px) / 2);
-            }
+        &:focus {
+            outline: none;
         }
 
-        // hide the language label and the user name at rail width
-        .s-dropdown > button.btn span,
-        .language-switcher > button.btn .sidebar__label {
-            display: none;
+        &:focus-visible {
+            box-shadow: inset 0 0 0 2px var(--colorPrimary);
         }
 
-        // options open as a flyout to the right of the expanded sidebar, bottom
-        // edge level with the trigger. Fixed, so the rail's overflow does not
-        // clip it; top stays auto (static position = below the trigger) and the
-        // transform lifts it by its own height
-        .dropdown-menu {
-            position: fixed !important;
-            top: auto;
-            right: auto;
-            bottom: auto;
-            left: $sidebar-expanded-width;
-            transform: translateY(-100%);
-            float: none;
-            display: none;
-            min-width: 12rem;
-            margin: 0;
-            padding: 0.25rem 0;
-            border: 1px solid #d6d6d6;
-            border-radius: 0.35rem;
-            box-shadow: 0.25rem 0.25rem 1.5rem rgba(0, 0, 0, 0.12);
-            background: #fff;
-
-            &.show {
-                display: block;
-            }
-
-            .dropdown-item {
-                display: flex;
-                align-items: center;
-                padding: 0.5rem 1rem;
-                font-size: 0.85rem;
-                color: #6e707e;
-                white-space: nowrap;
-                background: transparent;
-                cursor: pointer;
-
-                i,
-                img {
-                    margin-right: 0.5rem;
-                }
-
-                &:hover,
-                &:focus {
-                    color: #3a3b45;
-                    background: rgba($mainBlue, 0.08);
-                }
-            }
+        &.active {
+            color: $ink-strong;
+            font-weight: 600;
+            background-color: $tint-active;
         }
     }
+
+    .sidebar-flyout__count {
+        margin-left: auto;
+        min-width: 1.6rem;
+        padding: 0.1rem 0.45rem;
+        border-radius: 999px;
+        background: $canvas;
+        color: $ink;
+        font-size: 0.72rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+
+    .sidebar-flyout__footer {
+        margin-top: $flyout-gap;
+        padding: $flyout-gap $flyout-gap 0;
+        border-top: 1px solid $rule;
+    }
+}
+
+.sidebar-flyout-enter-active,
+.sidebar-flyout-leave-active {
+    transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.sidebar-flyout-enter,
+.sidebar-flyout-leave-to {
+    opacity: 0;
+    transform: translateX(-4px);
 }
 
 // ============================================================
 // Expanded state - hover, keyboard focus, or mobile "open"
 // ============================================================
-div#wrapper nav.sidebar:hover,
-div#wrapper nav.sidebar:focus-within,
-div#wrapper.sidebar-open nav.sidebar {
+@include sidebar-expanded {
     width: $sidebar-expanded-width;
-    box-shadow: 0.25rem 0 1.5rem rgba(0, 0, 0, 0.12);
+    box-shadow: 0.25rem 0 1.5rem rgba($ink-strong, 0.1);
 
-    .sidebar__label {
-        display: inline;
+    .sidebar__text {
+        display: flex;
     }
 
-    .sidebar-divider {
-        width: 60%;
-        margin: 0.5rem auto;
-    }
-
-    // selector mirrors the (more specific) collapsed rule so the reveal wins
-    .sidebar__nav li.nav-item a.nav-link .expander {
+    .sidebar__chevron {
         display: inline-block;
     }
-
-    .sidebar__footer {
-        // labels reveal after the fixed icon column, aligned with nav labels
-        .s-dropdown > button.btn span,
-        .language-switcher > button.btn .sidebar__label {
-            display: inline;
-        }
-
-        // the chevron is only meaningful once labels are visible
-        > .language-switcher > button.btn::after,
-        .s-dropdown > button.btn::after {
-            display: inline-block;
-        }
-
-        // the trigger stays highlighted while its flyout is open
-        > .language-switcher:has(.dropdown-menu.show) > button.btn,
-        .s-dropdown:has(.dropdown-menu.show) > button.btn {
-            color: #3a3b45;
-            background-color: rgba($mainBlue, 0.06) !important;
-        }
-    }
-}
-
-// submenu opens only when the sidebar is expanded AND the item is expanded
-div#wrapper nav.sidebar:hover .nav-item.expandable.expanded .submenu,
-div#wrapper nav.sidebar:focus-within .nav-item.expandable.expanded .submenu,
-div#wrapper.sidebar-open .nav-item.expandable.expanded .submenu {
-    display: block;
 }
 
 // ============================================================
-// Mobile hamburger + backdrop (no hover available)
+// Mobile: a drawer that never collapses, so groups open in place
 // ============================================================
 .sidebar-burger {
     display: none;
@@ -394,7 +346,7 @@ div#wrapper.sidebar-open .nav-item.expandable.expanded .submenu {
     justify-content: center;
     border: none;
     border-radius: 0.5rem;
-    background: #fff;
+    background: $surface;
     color: var(--colorPrimary);
     box-shadow: 0 0.15rem 0.75rem rgba(0, 0, 0, 0.2);
 }
@@ -421,6 +373,33 @@ div#wrapper.sidebar-open .nav-item.expandable.expanded .submenu {
         transform: none;
     }
 
+    div#wrapper nav.sidebar .sidebar-flyout.is-inline {
+        .sidebar-flyout__panel {
+            position: static;
+            min-width: 0;
+            max-height: none;
+            margin: 0 $row-inset 0.25rem;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+
+            &::before,
+            .sidebar-flyout__heading {
+                display: none;
+            }
+        }
+
+        &.is-open .sidebar__chevron {
+            transform: rotate(90deg);
+        }
+    }
+
+    .sidebar-flyout-enter-active,
+    .sidebar-flyout-leave-active {
+        transition: none;
+    }
+
     .sidebar-burger {
         display: inline-flex;
     }
@@ -431,7 +410,9 @@ div#wrapper.sidebar-open .nav-item.expandable.expanded .submenu {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    div#wrapper nav.sidebar {
+    div#wrapper nav.sidebar,
+    .sidebar-flyout-enter-active,
+    .sidebar-flyout-leave-active {
         transition: none;
     }
 }

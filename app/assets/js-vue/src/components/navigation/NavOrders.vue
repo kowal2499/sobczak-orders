@@ -1,22 +1,21 @@
 <template>
     <div>
+        <router-link
+            v-for="element in elements"
+            :key="element.title"
+            :to="element.to"
+            class="sidebar-flyout__item"
+            :class="{ active: element.active }"
+        >
+            {{ element.title }}
+            <span v-if="getCount(element.statusId) !== null" class="sidebar-flyout__count">{{ getCount(element.statusId) }}</span>
+        </router-link>
 
-        <div class="submenu collapse-inner" v-for="element in elements">
-
-            <router-link :to="element.to" class="d-flex justify-content-between align-items-center" :class="{active: element.active}">
-                {{ element.title }}
-
-                <span class="badge badge-light" v-if="getCount(element.statusId) !== null">{{ getCount(element.statusId) }}</span>
-            </router-link>
-
-        </div>
-
-        <div class="submenu collapse-inner new-order-wrapper" v-if="userCanAddOrder">
-            <router-link :to="{ name: 'order-new' }" class="new-order btn btn-primary btn-sm">
+        <div v-if="userCanAddOrder" class="sidebar-flyout__footer">
+            <router-link :to="{ name: 'order-new' }" class="btn btn-primary btn-sm btn-block">
                 <i class="fa fa-plus mr-2" aria-hidden="true"></i>{{ $t('newOrder') }}
             </router-link>
         </div>
-
     </div>
 </template>
 
@@ -48,6 +47,10 @@
             this.fetchData();
         },
 
+        beforeDestroy() {
+            EventBus.$off('statusUpdated', this.fetchData);
+        },
+
         methods: {
             fetchData() {
                 Api.ordersCount()
@@ -62,7 +65,6 @@
                         });
                     }
                 })
-                .finally(() => {})
             },
 
             getCount(statusId) {
@@ -81,28 +83,3 @@
         }
     }
 </script>
-
-<style scoped lang="scss">
-.new-order-wrapper {
-    border-top: 1px solid #d6d9e0;
-    padding: 0.6rem 0.7rem;
-}
-
-// nadpisuje bazowe style linków submenu, żeby akcja wyglądała jak przycisk
-.new-order.btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 0.35rem 0.6rem !important;
-    color: #fff !important;
-    font-size: 0.8rem;
-    white-space: nowrap;
-
-    &:hover,
-    &:focus {
-        color: #fff !important;
-        font-weight: normal;
-    }
-}
-</style>

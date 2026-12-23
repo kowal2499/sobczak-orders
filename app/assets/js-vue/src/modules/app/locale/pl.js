@@ -1,6 +1,8 @@
 export default {
     menu: {
         open: 'Menu',
+        language: 'Język',
+        account: 'Konto',
         dashboard: 'Pulpit',
         products: 'Produkty',
         customers: 'Klienci',
