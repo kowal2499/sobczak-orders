@@ -44,6 +44,7 @@ class CustomerOwnershipTest extends BaseProductionReportsTestCase
         yield 'factors' => ['GET', '/production/factor/{line}'];
         yield 'tasks of line' => ['GET', '/tasks/find?agreementLineId={line}'];
         yield 'line activity log' => ['GET', '/agreement-line/{line}/activity-log'];
+        yield 'line status' => ['GET', '/agreement-line/{line}/status'];
         yield 'order activity log' => ['GET', '/agreement/{agreement}/activity-log'];
     }
 

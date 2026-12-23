@@ -264,7 +264,10 @@ listami, gdzie dziś decyduje tylko grant.
    `fetchSingleLine()` po zmianie statusu zadania, które nie działało (odpowiedź
    `GET /agreement-line/rm/{id}` jest opakowana w `data`, więc wiersz nigdy nie był podmieniany);
    nieużywane już `rmFetchSingle()` usunięte z repozytorium frontu, endpoint zostaje.
-3. `GET /agreement-line/{id}/status` i `forEntity()` z testami.
+3. `GET /agreement-line/{id}/status` i `forEntity()` z testami. **Zrobione.** Trasa
+   `agreement_line_status_show` w `fos_js_routes.json`; testy: unit `AvailableStatusTransitionsTest`
+   (zgodność z `forReadModelRow()`), E2E `AgreementLineStatusShowTest` i wiersz w
+   `CustomerOwnershipTest`.
 4. `LineStatusActions` w panelu, przeładowanie i powiadamianie (5.1, 5.2), test jest.
 5. Start produkcji z panelu (5.3).
 6. Sprzątanie z 5.4.

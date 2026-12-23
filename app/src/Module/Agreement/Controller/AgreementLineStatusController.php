@@ -5,6 +5,7 @@ namespace App\Module\Agreement\Controller;
 use App\Entity\AgreementLine;
 use App\Module\Agreement\Command\ChangeAgreementLineStatusCommand;
 use App\Module\Agreement\Exception\StatusTransitionNotAllowedException;
+use App\Module\Agreement\Service\AvailableStatusTransitions;
 use App\Module\Agreement\ValueObject\StatusTransition;
 use App\System\CommandBus;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
@@ -21,7 +22,25 @@ class AgreementLineStatusController extends AbstractController
     public function __construct(
         private readonly CommandBus $commandBus,
         private readonly TranslatorInterface $translator,
+        private readonly AvailableStatusTransitions $availableStatusTransitions,
     ) {
+    }
+
+    #[Route(
+        '/agreement-line/{id}/status',
+        name: 'agreement_line_status_show',
+        requirements: ['id' => '\d+'],
+        options: ['expose' => true],
+        methods: ['GET'],
+    )]
+    #[IsGranted('production.panel')]
+    #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
+    public function show(AgreementLine $agreementLine): JsonResponse
+    {
+        return $this->json([
+            'status' => $agreementLine->getStatus(),
+            'availableStatusTransitions' => $this->availableStatusTransitions->forEntity($agreementLine),
+        ]);
     }
 
     #[Route(
