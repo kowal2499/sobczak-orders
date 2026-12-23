@@ -39,6 +39,22 @@ final class AgreementLineStatusContext
         );
     }
 
+    /**
+     * For read model rows hydrated as arrays, where productions are plain JSON arrays.
+     *
+     * @param array<string, mixed> $row
+     */
+    public static function fromReadModelRow(array $row): self
+    {
+        $real = array_filter($row['productions'] ?? [], fn (array $p) => !($p['isGhost'] ?? false));
+
+        return new self(
+            self::statusOf($row['status'] ?? null),
+            [] !== $real,
+            null !== ($row['productionEndDate'] ?? null),
+        );
+    }
+
     private static function statusOf(?int $value): ?AgreementLineStatus
     {
         return null === $value ? null : AgreementLineStatus::tryFrom($value);

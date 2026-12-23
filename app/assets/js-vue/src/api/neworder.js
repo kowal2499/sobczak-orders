@@ -39,12 +39,6 @@ export default {
         return axios.get('/agreement-line/rm/orders/filter-options');
     },
 
-
-
-    setAgreementStatus(agreementId, statusId) {
-        return axios.post(Routing.get('agreement_line_archive') + '/' + agreementId + '/' + statusId);
-    },
-
     deleteAgreementLine(agreementLineId) {
         return axios.post(Routing.get('agreement_line_delete') + '/' + agreementLineId);
     },

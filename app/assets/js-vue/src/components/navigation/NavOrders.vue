@@ -21,8 +21,7 @@
 
 <script>
     import Api from '../../api/widgets';
-
-    const STATUS_ARCHIVED = 20;
+    import { AGREEMENT_LINE_STATUS_ARCHIVED as STATUS_ARCHIVED } from '@/definitions/agreementLineStatuses';
 
     export default {
         name: 'NavOrders',

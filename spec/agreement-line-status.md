@@ -250,7 +250,7 @@ daje 400 (także `start_production`), brak uprawnienia 403, niedozwolone przejś
 Stary `POST /agreement_line/archive/{id}/{statusId}` na czas przejścia tłumaczy `statusId` na akcję
 (15 -> `TO_WAREHOUSE`, 20 -> `TO_ARCHIVE`, 25 -> `TO_TRASH`, 5 i 10 -> `RESTORE`) i deleguje do
 komendy. Inne wartości dają 400. Obsługuje go ten sam kontroler (ta sama ścieżka i nazwa trasy,
-bo front buduje URL po nazwie). Usuwamy go po przejściu frontu na nowy endpoint.
+bo front buduje URL po nazwie). Od kroku 3 front go nie woła; usuwamy go w kroku 4.
 
 ### 6.3 Dziennik
 
@@ -263,12 +263,15 @@ wcześniej nie zostawiał wpisu.
 
 - Jeden plik stałych: `definitions/agreementLineStatuses.js`. `menu.js` i `NavOrders.vue` go
   importują.
-- `LineActions` i `LineActions2` przestają liczyć reguły. Widoczność akcji =
-  `line.availableStatusTransitions.includes(x) && $user.can(...)`.
-- Dla listy zamówień (encja, `/api/agreement-line/fetch`) pole liczy normalizer z tej samej polityki.
-- Zrobione w kroku 2: widoczność akcji w `LineActions` i `LineActions2` (Magazyn, Archiwum, Kosz,
-  Przywróć, Zleć produkcję) sprawdza `$user.hasGrant()` z rozdz. 5a. Kosz i Przywróć dostały
-  `v-if`, którego wcześniej nie miały.
+- Obie listy czytają read model hydratowany do tablic: lista zamówień przez `/agreement-line/rm/orders`
+  (`LegacyAgreementLineMapper`), lista produkcji przez `/agreement-line/rm/search`. Każdy wiersz ma
+  `availableStatusTransitions` (wartości `StatusTransition`), liczone przez
+  `AvailableStatusTransitions` z polityki (`AgreementLineStatusContext::fromReadModelRow()`). Pole
+  powstaje przy odpowiedzi, nie jest zapisane w read modelu, więc zmiana reguł nie wymaga przebudowy.
+- `LineActions` i `LineActions2` nie liczą reguł. Widoczność akcji to `canApplyTransition()` z
+  `modules/agreement/statusTransitions.js`: akcja jest na liście linii i użytkownik ma jej grant
+  (rozdz. 5a). Akcje wołają `POST /agreement-line/{id}/status`; o celu przywrócenia z kosza decyduje
+  serwer. Błąd (np. 422) pokazuje komunikat z odpowiedzi.
 - Połączenie dwóch komponentów w jeden jest osobnym krokiem, gdy obie listy będą korzystać z read
   modelu.
 

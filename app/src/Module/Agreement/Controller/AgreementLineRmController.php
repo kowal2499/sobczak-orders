@@ -5,6 +5,7 @@ namespace App\Module\Agreement\Controller;
 use App\Controller\BaseController;
 use App\Module\Agreement\ReadModel\AgreementLineRM;
 use App\Module\Agreement\Repository\AgreementLineRMRepository;
+use App\Module\Agreement\Service\AvailableStatusTransitions;
 use App\Module\Agreement\Service\LegacyAgreementLineMapper;
 use Doctrine\ORM\AbstractQuery;
 use Knp\Component\Pager\PaginatorInterface;
@@ -94,6 +95,7 @@ class AgreementLineRmController extends BaseController
         Request $request,
         AgreementLineRMRepository $agreementLineRepository,
         PaginatorInterface $paginator,
+        AvailableStatusTransitions $availableStatusTransitions,
     ): Response {
         $payload = $request->request->all();
         if (!isset($payload['search']) || !is_array($payload['search'])) {
@@ -117,8 +119,15 @@ class AgreementLineRmController extends BaseController
 
         $paginationMeta = $data->getPaginationData();
 
+        $rows = array_map(
+            fn (array $row) => $row + [
+                'availableStatusTransitions' => $availableStatusTransitions->forReadModelRow($row),
+            ],
+            iterator_to_array($data)
+        );
+
         return $this->json([
-            'data' => $data,
+            'data' => $rows,
             'meta' => [
                 'current' => $paginationMeta['current'],
                 'pages' => $paginationMeta['pageCount'],

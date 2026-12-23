@@ -80,4 +80,42 @@ class AgreementLineStatusContextTest extends TestCase
         $this->assertTrue($ctx->hasRealProduction);
         $this->assertTrue($ctx->isProductionCompleted);
     }
+
+    public function testArrayRowWithOnlyGhostProductionsHasNoRealProduction(): void
+    {
+        $ctx = AgreementLineStatusContext::fromReadModelRow([
+            'status' => AgreementLineStatus::WAITING->value,
+            'productionEndDate' => null,
+            'productions' => [['departmentSlug' => 'dpt01', 'isGhost' => true]],
+        ]);
+
+        $this->assertSame(AgreementLineStatus::WAITING, $ctx->status);
+        $this->assertFalse($ctx->hasRealProduction);
+        $this->assertFalse($ctx->isProductionCompleted);
+    }
+
+    public function testArrayRowWithRealProductionAndEndDate(): void
+    {
+        $ctx = AgreementLineStatusContext::fromReadModelRow([
+            'status' => AgreementLineStatus::MANUFACTURING->value,
+            'productionEndDate' => new \DateTime('2026-12-01'),
+            'productions' => [
+                ['departmentSlug' => 'dpt01', 'isGhost' => true],
+                ['departmentSlug' => 'dpt02', 'isGhost' => false],
+            ],
+        ]);
+
+        $this->assertSame(AgreementLineStatus::MANUFACTURING, $ctx->status);
+        $this->assertTrue($ctx->hasRealProduction);
+        $this->assertTrue($ctx->isProductionCompleted);
+    }
+
+    public function testArrayRowWithMissingKeysIsAWaitingLineWithoutProduction(): void
+    {
+        $ctx = AgreementLineStatusContext::fromReadModelRow([]);
+
+        $this->assertNull($ctx->status);
+        $this->assertFalse($ctx->hasRealProduction);
+        $this->assertFalse($ctx->isProductionCompleted);
+    }
 }
