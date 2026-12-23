@@ -30,9 +30,9 @@ class AgreementLineRmController extends BaseController
      * hasProduction - the orders list shows every order, including those
      * without (or with only ghost) production.
      *
-     * @IsGranted("ROLE_PRODUCTION_VIEW")
      */
     #[Route(path: '/rm/orders', options: ['expose' => true], methods: ['POST'])]
+    #[IsGranted('ROLE_PRODUCTION_VIEW')]
     public function searchForOrders(
         Request $request,
         AgreementLineRMRepository $agreementLineRepository,
@@ -71,10 +71,8 @@ class AgreementLineRmController extends BaseController
         ], Response::HTTP_OK);
     }
 
-    /**
-     * @IsGranted("ROLE_PRODUCTION_VIEW")
-     */
     #[Route(path: '/rm/orders/filter-options', options: ['expose' => true], methods: ['GET'])]
+    #[IsGranted('ROLE_PRODUCTION_VIEW')]
     public function ordersFilterOptions(AgreementLineRMRepository $agreementLineRepository): Response
     {
         $customerIds = null;

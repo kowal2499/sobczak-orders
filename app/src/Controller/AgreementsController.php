@@ -33,7 +33,7 @@ class AgreementsController extends AbstractController
             'orderNumber' => $agreement->getOrderNumber(),
         ];
         foreach ($agreement->getAgreementLines() as $line) {
-            if ($line->getArchived() || $line->getDeleted()) {
+            if ($line->getDeleted()) {
                 continue;
             }
             $returnData['products'][] = [

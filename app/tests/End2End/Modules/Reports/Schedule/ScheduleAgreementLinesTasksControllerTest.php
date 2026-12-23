@@ -36,7 +36,6 @@ class ScheduleAgreementLinesTasksControllerTest extends BaseScheduleReportsTestC
             AgreementLine::STATUS_MANUFACTURING,
             1.0,
             false,
-            false,
             true
         );
         $em->flush();
@@ -69,9 +68,9 @@ class ScheduleAgreementLinesTasksControllerTest extends BaseScheduleReportsTestC
         $em->flush();
         $user->addCustomer($ownCustomer);
 
-        $own = $this->createAgreementLineRM(1, 'ORD-1', new \DateTime('2021-09-10'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, false, true);
+        $own = $this->createAgreementLineRM(1, 'ORD-1', new \DateTime('2021-09-10'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, true);
         $own->setCustomerId($ownCustomer->getId());
-        $foreign = $this->createAgreementLineRM(2, 'ORD-2', new \DateTime('2021-09-10'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, false, true);
+        $foreign = $this->createAgreementLineRM(2, 'ORD-2', new \DateTime('2021-09-10'), AgreementLine::STATUS_MANUFACTURING, 1.0, false, true);
         $foreign->setCustomerId($foreignCustomer->getId());
         $em->flush();
         $em->clear();

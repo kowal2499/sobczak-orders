@@ -14,14 +14,12 @@ use Doctrine\ORM\Mapping as ORM;
     //        new ORM\Index(name: "idx_customer_id", columns: ["customer_id"]),
     //        new ORM\Index(name: "idx_status", columns: ["status"]),
     //        new ORM\Index(name: "idx_is_deleted", columns: ["is_deleted"]),
-    //        new ORM\Index(name: "idx_is_archived", columns: ["is_archived"]),
     //        new ORM\Index(name: "idx_has_production", columns: ["has_production"]),
     //        new ORM\Index(name: "idx_confirmed_date", columns: ["confirmed_date"]),
     //        new ORM\Index(name: "idx_production_start_date", columns: ["production_start_date"]),
     //        new ORM\Index(name: "idx_production_end_date", columns: ["production_end_date"]),
     // Composite indexes for common queries (commented out for now)
     // new ORM\Index(name: "idx_customer_deleted", columns: ["customer_id", "is_deleted"]),
-    // new ORM\Index(name: "idx_customer_archived", columns: ["customer_id", "is_archived"]),
     // new ORM\Index(name: "idx_status_confirmed", columns: ["status", "confirmed_date"]),
     // new ORM\Index(name: "idx_agreement_deleted", columns: ["agreement_id", "is_deleted"]),
     //    ]
@@ -30,7 +28,6 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: "idx_agreement_line_rm_customer_id", columns: ["customer_id"])]
 #[ORM\Index(name: "idx_agreement_line_rm_status", columns: ["status"])]
 #[ORM\Index(name: "idx_agreement_line_rm_is_deleted", columns: ["is_deleted"])]
-#[ORM\Index(name: "idx_agreement_line_rm_is_archived", columns: ["is_archived"])]
 #[ORM\Index(name: "idx_agreement_line_rm_has_production", columns: ["has_production"])]
 #[ORM\Index(name: "idx_agreement_line_rm_confirmed_date", columns: ["confirmed_date"])]
 #[ORM\Index(name: "idx_agreement_line_rm_production_start_date", columns: ["production_start_date"])]
@@ -54,9 +51,6 @@ class AgreementLineRM
 
     #[ORM\Column(type: 'boolean')]
     private bool $isDeleted;
-
-    #[ORM\Column(type: 'boolean')]
-    private bool $isArchived;
 
     #[ORM\Column(type: 'boolean')]
     private bool $hasProduction;
@@ -195,11 +189,6 @@ class AgreementLineRM
         return $this->isDeleted;
     }
 
-    public function isArchived(): bool
-    {
-        return $this->isArchived;
-    }
-
     public function getConfirmedDate(): DateTimeInterface
     {
         return $this->confirmedDate;
@@ -243,11 +232,6 @@ class AgreementLineRM
     public function setIsDeleted(bool $isDeleted): void
     {
         $this->isDeleted = $isDeleted;
-    }
-
-    public function setIsArchived(bool $isArchived): void
-    {
-        $this->isArchived = $isArchived;
     }
 
     public function setConfirmedDate(DateTimeInterface $confirmedDate): void
@@ -628,7 +612,6 @@ class AgreementLineRM
             'customerId' => $this->customerId,
             'status' => $this->status,
             'isDeleted' => $this->isDeleted,
-            'isArchived' => $this->isArchived,
             'hasProduction' => $this->hasProduction,
             'agreementCreateDate' => $this->agreementCreateDate->format('Y-m-d'),
             'confirmedDate' => $this->confirmedDate->format('Y-m-d'),

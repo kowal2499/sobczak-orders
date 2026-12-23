@@ -81,10 +81,6 @@ class AgreementLineRepository extends ServiceEntityRepository implements Agreeme
                         }
                         break;
 
-                    case 'archived':
-                        $qb->andWhere("l.archived = :$key");
-                        $qb->setParameter($key, $value);
-                        break;
                     case 'agreementLineId':
                         $qb->andWhere("l.id = :$key");
                         $qb->setParameter($key, $value);

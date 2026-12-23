@@ -136,7 +136,6 @@ class CreateAgreementCommandHandler
                 ->setInternalNumber($internalNumber)
                 ->setStatus(AgreementLine::STATUS_WAITING)
                 ->setDeleted(false)
-                ->setArchived(false)
             ;
             $agreement->addAgreementLine($agreementLine);
             $this->em->persist($agreementLine);

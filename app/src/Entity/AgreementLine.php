@@ -50,9 +50,6 @@ class AgreementLine
     #[Groups(['_main', '_linePanel'])]
     private $factors;
 
-    #[ORM\Column(type: 'boolean')]
-    private bool $archived;
-
     #[ORM\Column(type: 'smallint', nullable: true)]
     #[Groups(['_main', '_linePanel'])]
     private ?int $status = null;
@@ -190,18 +187,6 @@ class AgreementLine
                 $production->setAgreementLine(null);
             }
         }
-
-        return $this;
-    }
-
-    public function getArchived(): ?bool
-    {
-        return $this->archived;
-    }
-
-    public function setArchived(bool $archived): self
-    {
-        $this->archived = $archived;
 
         return $this;
     }

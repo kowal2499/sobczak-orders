@@ -129,7 +129,6 @@ class AgreementControllerTest extends ApiTestCase
         $this->assertEquals('2024-12-31', $lines[0]->getConfirmedDate()->format('Y-m-d'));
         $this->assertEquals(0.55, $lines[0]->getFactor());
         $this->assertEquals(AgreementLine::STATUS_WAITING, $lines[0]->getStatus());
-        $this->assertFalse($lines[0]->getArchived());
         $this->assertFalse($lines[0]->getDeleted());
 
         $this->assertEquals($product02->getId(), $lines[1]->getProduct()->getId());
@@ -137,7 +136,6 @@ class AgreementControllerTest extends ApiTestCase
         $this->assertEquals('2024-12-30', $lines[1]->getConfirmedDate()->format('Y-m-d'));
         $this->assertEquals(0.15, $lines[1]->getFactor());
         $this->assertEquals(AgreementLine::STATUS_WAITING, $lines[1]->getStatus());
-        $this->assertFalse($lines[1]->getArchived());
         $this->assertFalse($lines[1]->getDeleted());
 
         // Verify attachment
@@ -164,7 +162,6 @@ class AgreementControllerTest extends ApiTestCase
         $this->assertEquals('2024-12-31', $readModel01->getConfirmedDate()->format('Y-m-d'));
         $this->assertEquals(AgreementLine::STATUS_WAITING, $readModel01->getStatus());
         $this->assertFalse($readModel01->isDeleted());
-        $this->assertFalse($readModel01->isArchived());
         $this->assertTrue($readModel01->hasProduction());
         array_map(fn($p) => $this->assertTrue($p->isGhost()), $readModel01->getProductions());
 
@@ -181,7 +178,6 @@ class AgreementControllerTest extends ApiTestCase
         $this->assertEquals('2024-12-30', $readModel02->getConfirmedDate()->format('Y-m-d'));
         $this->assertEquals(AgreementLine::STATUS_WAITING, $readModel02->getStatus());
         $this->assertFalse($readModel02->isDeleted());
-        $this->assertFalse($readModel02->isArchived());
         $this->assertTrue($readModel02->hasProduction());
         array_map(fn($p) => $this->assertTrue($p->isGhost()), $readModel02->getProductions());
 
@@ -281,8 +277,7 @@ class AgreementControllerTest extends ApiTestCase
             ->setDescription('Line 1 - to be modified')
             ->setFactor(1.0)
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($line01);
 
         $line02 = new AgreementLine();
@@ -291,8 +286,7 @@ class AgreementControllerTest extends ApiTestCase
             ->setDescription('Line 2 - unchanged')
             ->setFactor(2.0)
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($line02);
 
         $line03 = new AgreementLine();
@@ -301,8 +295,7 @@ class AgreementControllerTest extends ApiTestCase
             ->setDescription('Line 3 - to be deleted')
             ->setFactor(3.0)
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($line03);
 
         $this->getManager()->persist($line01);
@@ -466,8 +459,7 @@ class AgreementControllerTest extends ApiTestCase
             ->setDescription('existing')
             ->setFactor(1.0)
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($existingLine);
 
         $this->getManager()->persist($existingLine);

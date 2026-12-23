@@ -64,7 +64,6 @@ class UpdateAgreementLineRMHandler
         $model->setAgreementCreateDate($agreementLine->getAgreement()->getCreateDate());
         $model->setStatus($agreementLine->getStatus());
         $model->setIsDeleted($agreementLine->getDeleted());
-        $model->setIsArchived($agreementLine->getArchived());
         $model->setConfirmedDate($agreementLine->getConfirmedDate());
         $model->setProductionStartDate($agreementLine->getProductionStartDate());
         $model->setProductionEndDate($agreementLine->getProductionCompletionDate());

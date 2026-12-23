@@ -230,7 +230,6 @@ class UpdateAgreementCommandHandler
                 // Nowa linia
                 $line = new AgreementLine();
                 $line->setDeleted(false)
-                    ->setArchived(false)
                     ->setStatus(AgreementLine::STATUS_WAITING)
                 ;
                 $agreement->addAgreementLine($line);

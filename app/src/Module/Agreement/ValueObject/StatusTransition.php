@@ -34,19 +34,4 @@ enum StatusTransition: string
             self::RESTORE => 'order.status:restore',
         };
     }
-
-    /**
-     * The legacy endpoint receives a target status; restoring from the trash used to send 5 or 10
-     * depending on what the front believed, now the policy decides.
-     */
-    public static function fromLegacyStatusId(int $statusId): ?self
-    {
-        return match (AgreementLineStatus::tryFrom($statusId)) {
-            AgreementLineStatus::WAREHOUSE => self::TO_WAREHOUSE,
-            AgreementLineStatus::ARCHIVED => self::TO_ARCHIVE,
-            AgreementLineStatus::DELETED => self::TO_TRASH,
-            AgreementLineStatus::WAITING, AgreementLineStatus::MANUFACTURING => self::RESTORE,
-            null => null,
-        };
-    }
 }

@@ -322,10 +322,6 @@ class AgreementLineRMRepository extends ServiceEntityRepository implements Agree
                         $qb->setParameter('dateConfirmed1', (new \DateTime($value['end'] . ' 23:59:59')));
                     }
                     break;
-                case 'archived':
-                    $qb->andWhere("l.isArchived = :$key");
-                    $qb->setParameter($key, $value);
-                    break;
                 case 'agreementLineId':
                     $qb->andWhere("l.agreementLineId = :$key");
                     $qb->setParameter($key, $value);

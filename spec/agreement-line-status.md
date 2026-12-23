@@ -76,8 +76,9 @@ Linia z samymi "nie dotyczy" nigdy nie jest zakończona.
   zostaje 25. Wszystkie zapytania filtrują `deleted = 0`.
 - **Usunięcie fizyczne** - usunięcie całego `Agreement` albo usunięcie linii w edycji zamówienia
   (`UpdateAgreementCommandHandler::deleteRemovedLines`).
-- Flaga `archived` jest zawsze `false`, a mimo to czytają ją `AgreementsController::fetchSingle`
-  i kryterium `archived` w obu repozytoriach.
+- Flaga `archived` - czytają ją `AgreementsController::fetchSingle` i kryterium `archived` w obu
+  repozytoriach. Ustawiona tylko na 66 liniach z 2019 roku, wszystkie w statusie 20 (ślad starego
+  mechanizmu archiwizacji); nowe linie zawsze dostają `false`.
 
 ### 2.6 Kto czyta status
 
@@ -250,7 +251,7 @@ daje 400 (także `start_production`), brak uprawnienia 403, niedozwolone przejś
 Stary `POST /agreement_line/archive/{id}/{statusId}` na czas przejścia tłumaczy `statusId` na akcję
 (15 -> `TO_WAREHOUSE`, 20 -> `TO_ARCHIVE`, 25 -> `TO_TRASH`, 5 i 10 -> `RESTORE`) i deleguje do
 komendy. Inne wartości dają 400. Obsługuje go ten sam kontroler (ta sama ścieżka i nazwa trasy,
-bo front buduje URL po nazwie). Od kroku 3 front go nie woła; usuwamy go w kroku 4.
+bo front buduje URL po nazwie). Od kroku 3 front go nie woła; usunięty w kroku 4.
 
 ### 6.3 Dziennik
 
@@ -277,13 +278,22 @@ wcześniej nie zostawiał wpisu.
 
 ## 8. Sprzątanie
 
-- `POST /production/delete/{id}` i `api/production.js::delete` - usunąć, nieużywane.
-- Pole `status` w `AgreementLineType` i ręczne `setStatus($oldStatus)` w `update()` - usunąć pole,
-  przywracanie staje się zbędne. Test `testShouldIgnoreStatusChangeSentToUpdateEndpoint` zostaje.
-- Flaga `archived` - usunąć odczyty, potem kolumnę migracją (oraz `isArchived` w read modelu).
-- Uprawnienia w docblockach (`@isGranted` w `AgreementLineController`, `ProductionController`)
-  zamienić na atrybuty, żeby nie zależeć od wielkości liter w parserze adnotacji. Zrobione dla
-  zmiany statusu i `startProduction`, zostały pozostałe metody obu kontrolerów.
+Zrobione w kroku 4:
+
+- Stary `POST /agreement_line/archive/{id}/{statusId}` i `StatusTransition::fromLegacyStatusId()` -
+  usunięte, testy przeszły na `POST /agreement-line/{id}/status`.
+- `POST /production/delete/{id}` i `api/production.js::delete` - usunięte, nieużywane.
+- Pole `status` w `AgreementLineType` i ręczne `setStatus($oldStatus)` w `update()` - usunięte.
+  Formularz ma `allow_extra_fields`, więc wysłany `status` jest ignorowany; pilnuje tego test
+  `testShouldIgnoreStatusChangeSentToUpdateEndpoint`.
+- Flaga `archived` - usunięte odczyty, `AgreementLine::archived`, `AgreementLineRM::isArchived`, obie
+  kolumny i indeks (`Version20261223130000`). 66 zamówień z 2019 roku, które ją miały, zachowuje się
+  odtąd jak każda linia w statusie 20: ich linia pojawia się w formularzu edycji zamówienia.
+- Uprawnienia z docblocków (`@isGranted`, `@IsGranted`) w `AgreementLineController`,
+  `ProductionController` i `AgreementLineRmController` - zamienione na atrybuty z tą samą rolą.
+  Docblocki były egzekwowane (także zapisane małą literą), więc nikt nie zyskuje ani nie traci
+  dostępu. Te role przeniesie na granty dopiero osobny krok (rozdz. 5a, "Co dalej").
+- Zrzut tras dla frontu (`fos_js_routes.json`) odświeżony.
 
 ## 9. Pytania do rozstrzygnięcia
 
@@ -327,7 +337,7 @@ Otwarte:
 2. Komenda, nowy endpoint, stary endpoint delegujący, testy E2E. Od tego momentu backend odrzuca
    niedozwolone przejścia.
 3. `availableStatusTransitions` w read modelu i normalizerze, front na nowym endpoincie.
-4. Sprzątanie z rozdz. 8, usunięcie starego endpointu.
+4. Sprzątanie z rozdz. 8, usunięcie starego endpointu. **Zrobione.**
 
 Każdy krok to osobny commit. Po rozstrzygnięciu P1 i P2 tabela przejść nie blokuje niczego, co
 użytkownicy robią dziś przez interfejs (poza zleceniem produkcji z kosza lub archiwum, którego front

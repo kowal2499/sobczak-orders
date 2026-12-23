@@ -120,8 +120,7 @@ class CustomerOwnershipTest extends BaseProductionReportsTestCase
     public static function writeEndpoints(): iterable
     {
         yield 'delete order' => ['POST', '/orders/delete/{agreement}', []];
-        yield 'change line status' => ['POST', '/agreement_line/archive/{line}/' . AgreementLine::STATUS_ARCHIVED, []];
-        yield 'change line status (policy)' => ['POST', '/agreement-line/{line}/status', ['transition' => 'to_archive']];
+        yield 'change line status' => ['POST', '/agreement-line/{line}/status', ['transition' => 'to_archive']];
         yield 'delete line' => ['POST', '/agreement_line/delete/{line}', []];
         yield 'start production' => ['POST', '/production/start/{line}', []];
         yield 'production status' => ['POST', '/production/update_status', ['productionId' => '{production}', 'newStatus' => 1]];

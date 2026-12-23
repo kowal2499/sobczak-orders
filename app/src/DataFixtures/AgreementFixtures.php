@@ -35,7 +35,6 @@ class AgreementFixtures extends BaseFixture implements DependentFixtureInterface
 
             $agreementLine
                 ->setProduct($product)
-                ->setArchived(0)
                 ->setDeleted(0)
                 ->setDescription($this->faker->boolean ? $this->faker->paragraph : $this->faker->sentences(3, true))
                 ->setConfirmedDate($confirmedDate)

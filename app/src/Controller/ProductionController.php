@@ -13,7 +13,6 @@ use App\Module\Agreement\ValueObject\StatusTransition;
 use App\Module\Production\ValueObject\DepartmentEnum;
 use App\Entity\StatusLog;
 use App\Exceptions\Production\ProductionAlreadyExistsException;
-use App\Message\AgreementLine\UpdateProductionCompletionDate;
 use App\Message\AgreementLine\UpdateProductionStartDate;
 use App\Message\Task\UpdateStatusCommand;
 use App\System\CommandBus;
@@ -166,13 +165,13 @@ class ProductionController extends BaseController
     }
 
     /**
-     * @isGranted("ROLE_PRODUCTION")
      * @param Request $request
      * @param MessageBusInterface $messageBus
      * @param ProductionRepository $taskRepository
      * @return JsonResponse
      */
     #[Route(path: '/production/update_status', name: 'production_status_update', methods: ['POST'], options: ['expose' => true])]
+    #[IsGranted('ROLE_PRODUCTION')]
     public function updateStatus(
         Request $request,
         MessageBusInterface $messageBus,
@@ -198,36 +197,6 @@ class ProductionController extends BaseController
         return $this->json($taskRepository->find($productionId), Response::HTTP_OK, [], [
             ObjectNormalizer::GROUPS => ['_linePanel']
         ]);
-    }
-
-    /**
-     * @isGranted("ROLE_PRODUCTION")
-     * @param AgreementLine $agreementLine
-     * @return JsonResponse
-     */
-    #[Route(path: '/production/delete/{agreementLine}', name: 'production_delete', options: ['expose' => true], methods: ['POST'])]
-    #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
-    public function delete(
-        AgreementLine $agreementLine,
-        EntityManagerInterface $em,
-        MessageBusInterface $messageBus
-    ): JsonResponse
-    {
-        // todo:
-        // most probably not used any more
-
-        // zaktualizuj status
-        $agreementLine->setStatus(AgreementLine::STATUS_WAITING);
-
-        foreach ($agreementLine->getProductions() as $production) {
-            $em->remove($production);
-        }
-        $em->flush();
-
-        $messageBus->dispatch(new UpdateProductionStartDate($agreementLine->getId()));
-        $messageBus->dispatch(new UpdateProductionCompletionDate($agreementLine->getId()));
-
-        return $this->json([]);
     }
 
     /**

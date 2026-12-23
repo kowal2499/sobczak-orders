@@ -33,6 +33,7 @@ class AgreementLineStatusLogTest extends ApiTestCase
     {
         $this->assertStatusChangeIsLogged(
             AgreementLine::STATUS_WAREHOUSE,
+            'to_archive',
             AgreementLine::STATUS_ARCHIVED,
             AgreementActivityLogType::AGREEMENT_LINE_ARCHIVED,
             'activity_log.agreement_line.archived',
@@ -43,6 +44,7 @@ class AgreementLineStatusLogTest extends ApiTestCase
     {
         $this->assertStatusChangeIsLogged(
             AgreementLine::STATUS_ARCHIVED,
+            'to_warehouse',
             AgreementLine::STATUS_WAREHOUSE,
             AgreementActivityLogType::AGREEMENT_LINE_SENT_TO_WAREHOUSE,
             'activity_log.agreement_line.sent_to_warehouse',
@@ -53,6 +55,7 @@ class AgreementLineStatusLogTest extends ApiTestCase
     {
         $this->assertStatusChangeIsLogged(
             AgreementLine::STATUS_DELETED,
+            'restore',
             AgreementLine::STATUS_WAITING,
             AgreementActivityLogType::AGREEMENT_LINE_RESTORED,
             'activity_log.agreement_line.restored',
@@ -170,7 +173,8 @@ class AgreementLineStatusLogTest extends ApiTestCase
 
     private function assertStatusChangeIsLogged(
         int $fromStatus,
-        int $statusId,
+        string $transition,
+        int $expectedStatus,
         AgreementActivityLogType $expectedType,
         string $expectedContent,
     ): void {
@@ -188,7 +192,14 @@ class AgreementLineStatusLogTest extends ApiTestCase
         $this->getManager()->clear();
 
         // When
-        $client->request('POST', '/agreement_line/archive/' . $lineId . '/' . $statusId);
+        $client->request(
+            'POST',
+            '/agreement-line/' . $lineId . '/status',
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            json_encode(['transition' => $transition]),
+        );
 
         // Then
         $this->assertEquals(200, $client->getResponse()->getStatusCode());
@@ -197,7 +208,7 @@ class AgreementLineStatusLogTest extends ApiTestCase
         $this->assertLogMatches($expectedType, $expectedContent, $lineId, $agreementId, $user->getId());
 
         $reloaded = $this->getManager()->find(AgreementLine::class, $lineId);
-        $this->assertSame($statusId, $reloaded->getStatus(), 'Status should reflect the requested change');
+        $this->assertSame($expectedStatus, $reloaded->getStatus(), 'Status should reflect the requested change');
     }
 
     private function assertLogMatches(

@@ -70,8 +70,7 @@ class AgreementUpdateLogTest extends ApiTestCase
             ->setDescription('old desc')
             ->setFactor(1.0)
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($line);
 
         $attachment = new Attachment();
@@ -197,8 +196,7 @@ class AgreementUpdateLogTest extends ApiTestCase
             ->setDescription('unchanged')
             ->setFactor(1.0)
             ->setStatus(AgreementLine::STATUS_WAITING)
-            ->setDeleted(false)
-            ->setArchived(false);
+            ->setDeleted(false);
         $agreement->addAgreementLine($line);
 
         $this->getManager()->persist($line);

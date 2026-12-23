@@ -40,19 +40,6 @@ class AgreementLineStatusController extends AbstractController
         return $this->apply($agreementLine, $transition);
     }
 
-    #[Route(
-        '/agreement_line/archive/{id}/{statusId}',
-        name: 'agreement_line_archive',
-        requirements: ['id' => '\d+', 'statusId' => '\d+'],
-        options: ['expose' => true],
-        methods: ['POST'],
-    )]
-    #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
-    public function legacyChange(AgreementLine $agreementLine, int $statusId): JsonResponse
-    {
-        return $this->apply($agreementLine, StatusTransition::fromLegacyStatusId($statusId));
-    }
-
     private function apply(AgreementLine $line, ?StatusTransition $transition): JsonResponse
     {
         if ($transition === null || $transition === StatusTransition::START_PRODUCTION) {

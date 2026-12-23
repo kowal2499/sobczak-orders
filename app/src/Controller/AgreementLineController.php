@@ -32,14 +32,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class AgreementLineController extends BaseController
 {
     /**
-     * @IsGranted("ROLE_PRODUCTION_VIEW")
-     *
      * @param Request $request
      * @param AgreementLineRepository $repository
      * @param PaginatorInterface $paginator
      * @return JsonResponse
      */
     #[Route(path: '/api/agreement-line/fetch', options: ['expose' => true], methods: ['POST'])]
+    #[IsGranted('ROLE_PRODUCTION_VIEW')]
     public function fetch(Request $request, AgreementLineRepository $repository, PaginatorInterface $paginator): JsonResponse
     {
         $search = $request->request->all();
@@ -71,14 +70,13 @@ class AgreementLineController extends BaseController
     }
 
     /**
-     * @IsGranted("ROLE_PRODUCTION_VIEW")
-     *
      * @param int $id
      * @param Request $request
      * @param AgreementLineRepository $repository
      * @return JsonResponse
      */
     #[Route(path: '/api/agreement-line/fetch-single/{id}', methods: ['GET'])]
+    #[IsGranted('ROLE_PRODUCTION_VIEW')]
     public function fetchSingle(int $id, AgreementLineRepository $repository): JsonResponse
     {
         $result = $repository->getAllFiltered([
@@ -100,8 +98,6 @@ class AgreementLineController extends BaseController
     }
 
     /**
-     * @IsGranted("ROLE_PRODUCTION")
-     *
      * @param Request $request
      * @param AgreementLine $agreementLine
      * @param EntityManagerInterface $em
@@ -111,6 +107,7 @@ class AgreementLineController extends BaseController
      * @return JsonResponse
      */
     #[Route(path: '/agreement_line/update/{id}', name: 'agreement_line_update', options: ['expose' => true], methods: ['PUT'])]
+    #[IsGranted('ROLE_PRODUCTION')]
     #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
     public function update(
         Request $request,
@@ -123,7 +120,6 @@ class AgreementLineController extends BaseController
         CommandBus $commandBus,
     ): JsonResponse
     {
-        $oldStatus = $agreementLine->getStatus();
         $oldProductionDates = $this->snapshotProductionDates($agreementLine);
         $form = $this->createForm(AgreementLineType::class, $agreementLine);
 
@@ -134,8 +130,6 @@ class AgreementLineController extends BaseController
             $this->processForm($request, $form);
             /** @var AgreementLine $agreementLine */
             $agreementLine = $form->getData();
-
-            $agreementLine->setStatus($oldStatus);
 
             $em->persist($agreementLine);
             $em->flush();
@@ -248,14 +242,13 @@ class AgreementLineController extends BaseController
     }
 
     /**
-     * @isGranted("ROLE_ADMIN")
-     *
      * @param AgreementLine $agreementLine
      * @param EntityManagerInterface $em
      * @param EventBus $eventBus
      * @return JsonResponse
      */
     #[Route(path: '/agreement_line/delete/{agreementLine}', name: 'agreement_line_delete', options: ['expose' => true], methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     #[IsGranted('ASSIGNED_CUSTOMER', subject: 'agreementLine')]
     public function delete(
         AgreementLine $agreementLine,
