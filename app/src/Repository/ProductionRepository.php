@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\AgreementLine;
+use App\Module\Agreement\ValueObject\AgreementLineStatus;
 use App\Entity\Production;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -82,7 +83,7 @@ class ProductionRepository extends ServiceEntityRepository
             ->andWhere('l.status IN (:statusKey)')
             ->andWhere('l.deleted = 0')
             ->setParameter('val', (new \DateTime($year . '-' . $month))->modify('last day of')->setTime(23, 59, 59))
-            ->setParameter('statusKey', [AgreementLine::STATUS_WAITING, AgreementLine::STATUS_MANUFACTURING])
+            ->setParameter('statusKey', AgreementLineStatus::activeValues())
             ->join('p.agreementLine', 'l')
             ->join('l.Product', 'pr')
             ->join('l.Agreement', 'a')

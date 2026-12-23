@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\AgreementLine;
+use App\Module\Agreement\ValueObject\AgreementLineStatus;
 use App\Entity\Definitions\TaskTypes;
 use App\Module\Agreement\Repository\Interface\AgreementLineRepositoryInterface;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -104,7 +105,7 @@ class AgreementLineRepository extends ServiceEntityRepository implements Agreeme
                     case 'hideArchive':
                         if ($value) {
                             $qb->andWhere("l.status NOT IN (:$key)");
-                            $qb->setParameter($key, [AgreementLine::STATUS_DELETED, AgreementLine::STATUS_ARCHIVED, AgreementLine::STATUS_WAREHOUSE]);
+                            $qb->setParameter($key, AgreementLineStatus::hiddenByArchiveFilterValues());
                         }
                         break;
                     case 'hideDeleted':
